@@ -61,6 +61,21 @@ function showPage(name) {
 
 async function loadDashboard() {
   try {
+    // Fetch budget progress
+    const progress = await fetch("/analytics/budget-progress").then(r => r.json());
+    const progHtml = progress.map(p => `
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+          <span><strong>${p.category}</strong> (${rupeesFromPaise(p.spent_paise)} / ${rupeesFromPaise(p.limit_paise)})</span>
+          <span style="color:${p.over_budget ? 'var(--danger)' : 'var(--text-dim)'}">${p.percent}%</span>
+        </div>
+        <div style="width:100%;background:var(--surface-2);border-radius:4px;height:8px">
+          <div style="width:${p.percent}%;background:${p.over_budget ? 'var(--danger)' : p.color};height:8px;border-radius:4px"></div>
+        </div>
+      </div>
+    `).join("");
+    document.getElementById("budget-progress-container").innerHTML = progHtml;
+
     const { rows } = await API.listExpenses("date", "desc", "merge_sort");
     state.allRows = rows;
 
@@ -749,5 +764,6 @@ async function loadCoverage() {
     toast(`Coverage: ${e.message}`, "error");
   }
 }
+
 
 

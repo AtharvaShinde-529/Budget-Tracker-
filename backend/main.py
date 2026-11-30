@@ -352,3 +352,8 @@ def coverage():
     }
 
 
+
+@app.get("/analytics/budget-progress")
+def analytics_budget_progress():
+    with analytics() as s:
+        return s.budget_progress()

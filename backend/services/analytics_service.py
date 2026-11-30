@@ -1,7 +1,7 @@
 """Analytics service: ties the D&C and order-statistics algorithms to real data."""
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
 
 from backend.algorithms import divide_conquer, order_stats
 
@@ -231,3 +231,34 @@ class AnalyticsService:
             "max_paise": max(amounts),
             "avg_paise": round(sum(amounts) / len(amounts)),
         }
+    def budget_progress(self):
+        """Calculate spent vs monthly_limit for the current month."""
+        rows = self._fetch_all()
+        current_month = datetime.now().strftime("%Y-%m")
+        
+        # Group spending by category for current month
+        spent_by_cat = defaultdict(int)
+        for r in rows:
+            if r["date"].startswith(current_month):
+                spent_by_cat[r["category_id"]] += r["amount_paise"]
+                
+        # Fetch limits
+        limits = self.conn.execute("SELECT id, name, color, monthly_limit_paise FROM categories WHERE monthly_limit_paise > 0").fetchall()
+        
+        progress = []
+        for lim in limits:
+            spent = spent_by_cat.get(lim["id"], 0)
+            pct = (spent / lim["monthly_limit_paise"]) * 100 if lim["monthly_limit_paise"] > 0 else 0
+            progress.append({
+                "category": lim["name"],
+                "color": lim["color"],
+                "spent_paise": spent,
+                "limit_paise": lim["monthly_limit_paise"],
+                "percent": round(min(100, pct), 1),
+                "over_budget": spent > lim["monthly_limit_paise"]
+            })
+        
+        # Sort by highest percentage first
+        progress.sort(key=lambda x: x["percent"], reverse=True)
+        return progress
+
