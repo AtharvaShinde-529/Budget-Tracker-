@@ -272,12 +272,20 @@ def optimize_goals(body: dict):
         amount = int(body.get("monthly_savings_paise", 0))
     except (TypeError, ValueError):
         raise HTTPException(400, "monthly_savings_paise must be an integer")
-    return budget_service.optimize_goals(amount)
+    conn = get_conn()
+    try:
+        return budget_service.optimize_goals(conn, amount)
+    finally:
+        conn.close()
 
 
 @app.get("/optimize/bills")
 def optimize_bills():
-    return budget_service.schedule_bills()
+    conn = get_conn()
+    try:
+        return budget_service.schedule_bills(conn)
+    finally:
+        conn.close()
 
 
 @app.post("/optimize/change")
@@ -342,4 +350,5 @@ def coverage():
         "summary": coverage_module.coverage_summary(),
         "rows": coverage_module.COVERAGE,
     }
+
 

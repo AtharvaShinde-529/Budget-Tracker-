@@ -190,3 +190,36 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# ---------- Seed Goals & Bills ----------
+def seed_goals_and_bills(conn):
+    cursor = conn.cursor()
+    
+    # Check if empty
+    if cursor.execute("SELECT COUNT(*) FROM goals").fetchone()[0] == 0:
+        goals = [
+            ("Noise-cancelling headphones", 350000, 9),
+            ("Study desk lamp", 120000, 7),
+            ("Waterproof backpack", 250000, 8),
+            ("Mechanical keyboard", 450000, 6),
+            ("Running shoes", 300000, 8),
+            ("Desk organiser", 80000, 4),
+            ("Power bank 20000mAh", 180000, 7),
+        ]
+        cursor.executemany("INSERT INTO goals (name, cost_paise, priority) VALUES (?, ?, ?)", goals)
+        
+    if cursor.execute("SELECT COUNT(*) FROM bills").fetchone()[0] == 0:
+        bills = [
+            ("Hostel rent", 450000, 5, 50000),
+            ("Phone recharge", 29900, 3, 5000),
+            ("Spotify premium", 11900, 7, 2000),
+            ("Netflix share", 16600, 10, 3000),
+            ("Electricity share", 85000, 12, 10000),
+            ("College exam fee", 120000, 15, 30000),
+            ("Gym membership", 100000, 20, 15000),
+            ("Book rental", 40000, 8, 4000),
+        ]
+        cursor.executemany("INSERT INTO bills (name, amount_paise, deadline_day, penalty_paise) VALUES (?, ?, ?, ?)", bills)
+        
+    conn.commit()
+
