@@ -17,8 +17,12 @@ const API = {
   },
 
   listCategories:       () => API._req("GET", "/categories"),
-  listExpenses:  (field, order, algo) =>
-    API._req("GET", `/expenses?field=${field}&order=${order}&algo=${algo}`),
+  listExpenses:  (field, order, algo) => {
+    const user = JSON.parse(localStorage.getItem('bt_user') || '{}');
+    const uid = user.id || '';
+    const role = user.role || 'user';
+    return API._req("GET", `/expenses?user_id=${uid}&role=${role}&field=${field}&order=${order}&algo=${algo}`);
+  },
   search:        (from, to, q) => {
     const params = new URLSearchParams();
     if (from) params.set("from_date", from);

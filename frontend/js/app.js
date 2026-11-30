@@ -336,6 +336,19 @@ async function loadRegistry() {
 // ---------- boot ----------
 
 async function boot() {
+  const user = JSON.parse(localStorage.getItem('bt_user') || 'null');
+  if (!user) {
+    window.location.href = '/login-page';
+    return;
+  }
+
+  // Update the header to show who is logged in
+  const pageTitle = document.getElementById('page-title');
+  if (pageTitle) {
+    pageTitle.textContent = `Welcome, ${user.username}`;
+    pageTitle.style.color = '#818cf8';
+  }
+
   try {
     state.categories = await API.listCategories();
     const sel = document.getElementById("f-category");

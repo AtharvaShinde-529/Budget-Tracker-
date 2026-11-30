@@ -51,6 +51,19 @@ def service():
 
 # ---------- meta ----------
 
+
+@app.get("/")
+def root():
+    return FileResponse(str(FRONTEND_DIR / "index.html"))
+
+@app.get("/login-page")
+def login_page():
+    return FileResponse(str(FRONTEND_DIR / "login.html"))
+
+@app.get("/app")
+def app_page():
+    return FileResponse(str(FRONTEND_DIR / "app.html"))
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -191,9 +204,8 @@ def favicon():
     return FileResponse(str(FRONTEND_DIR / "assets" / "favicon.ico")) if (FRONTEND_DIR / "assets" / "favicon.ico").exists() else FileResponse(str(FRONTEND_DIR / "index.html"))
 
 
-@app.get("/")
-def root():
-    return FileResponse(str(FRONTEND_DIR / "index.html"))
+
+
 
 # ---------- analytics (D&C + order statistics) ----------
 
