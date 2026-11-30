@@ -127,6 +127,48 @@ def admin_toggle_block(user_id: int):
     finally:
         conn.close()
 
+
+@app.get("/api/settings/profile")
+def get_profile(user_id: int = Query(...)):
+    conn = get_conn()
+    try:
+        u = conn.execute("SELECT id, username, role, bio, avatar_url FROM users WHERE id=?", (user_id,)).fetchone()
+        if not u: raise HTTPException(404, "User not found")
+        return dict(u)
+    finally: conn.close()
+
+@app.put("/api/settings/profile")
+def update_profile(body: dict):
+    conn = get_conn()
+    try:
+        conn.execute("UPDATE users SET bio=?, avatar_url=? WHERE id=?", (body["bio"], body["avatar_url"], body["user_id"]))
+        conn.commit()
+        return {"status": "success"}
+    finally: conn.close()
+
+@app.put("/api/settings/password")
+def update_password(body: dict):
+    from backend.services.auth_service import hash_password
+    conn = get_conn()
+    try:
+        # Verify old password
+        u = conn.execute("SELECT id FROM users WHERE id=? AND password_hash=?", (body["user_id"], hash_password(body["old_password"]))).fetchone()
+        if not u: raise HTTPException(401, "Incorrect current password")
+        conn.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(body["new_password"]), body["user_id"]))
+        conn.commit()
+        return {"status": "success"}
+    finally: conn.close()
+
+@app.delete("/api/settings/account")
+def delete_account(user_id: int = Query(...)):
+    conn = get_conn()
+    try:
+        conn.execute("DELETE FROM expenses WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id=?", (user_id,))
+        conn.commit()
+        return {"status": "success"}
+    finally: conn.close()
+
 @app.get("/health")
 def health():
     return {"status": "ok"}

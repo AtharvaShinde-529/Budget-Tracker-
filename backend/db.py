@@ -12,7 +12,9 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user',
-    is_blocked INTEGER NOT NULL DEFAULT 0
+    is_blocked INTEGER NOT NULL DEFAULT 0,
+    bio TEXT DEFAULT 'Hello! I am using BudgetTracker.',
+    avatar_url TEXT DEFAULT 'https://api.dicebear.com/7.x/avataaars/svg?seed=default'
 );
 
 CREATE TABLE IF NOT EXISTS categories (

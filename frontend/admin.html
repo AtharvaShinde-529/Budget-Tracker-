@@ -33,7 +33,10 @@
   <div class="admin-container">
     <div class="admin-header">
       <h1>Admin <span>Control Center</span></h1>
-      <button class="btn-logout" onclick="logout()">Log Out</button>
+      <div style="display:flex; gap:10px;">
+            <button class="btn-logout" id="admin-settings-btn" style="background:#6366f1;">⚙ Settings</button>
+            <button class="btn-logout" onclick="logout()">⏻ Log Out</button>
+        </div>
     </div>
     
     <div class="metrics-grid">
@@ -137,7 +140,43 @@
         const res = await fetch(`/admin/users/${id}/toggle-block`, { method: 'POST' });
         const data = await res.json();
         if (data.status === 'success') {
-          loadUsers(); // Refresh table
+          
+    // ========== ADMIN SETTINGS ==========
+    document.getElementById('admin-settings-btn').addEventListener('click', async () => {
+      document.getElementById('admin-settings-modal').style.display = 'grid';
+      const res = await fetch(`/api/settings/profile?user_id=${user.id}`);
+      const p = await res.json();
+      document.getElementById('admin-avatar').src = p.avatar_url;
+      document.getElementById('admin-avatar-url').value = p.avatar_url;
+      document.getElementById('admin-bio').value = p.bio;
+    });
+    
+    function closeAdminSettings() {
+      document.getElementById('admin-settings-modal').style.display = 'none';
+    }
+    
+    async function saveAdminProfile() {
+      const bio = document.getElementById('admin-bio').value;
+      const avatar_url = document.getElementById('admin-avatar-url').value;
+      const res = await fetch('/api/settings/profile', {
+        method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ user_id: user.id, bio, avatar_url })
+      });
+      if (res.ok) { alert('Profile updated!'); document.getElementById('admin-avatar').src = avatar_url; }
+    }
+    
+    async function saveAdminPassword() {
+      const old_password = document.getElementById('admin-old-pwd').value;
+      const new_password = document.getElementById('admin-new-pwd').value;
+      const res = await fetch('/api/settings/password', {
+        method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ user_id: user.id, old_password, new_password })
+      });
+      if (res.ok) { alert('Password updated!'); document.getElementById('admin-old-pwd').value = ''; document.getElementById('admin-new-pwd').value = ''; }
+      else { const err = await res.json(); alert(err.detail || 'Failed'); }
+    }
+    
+loadUsers(); // Refresh table
         } else {
           alert(data.detail || 'Error toggling block');
         }
@@ -146,7 +185,63 @@
       }
     }
 
-    loadUsers();
+    
+    // ========== ADMIN SETTINGS ==========
+    document.getElementById('admin-settings-btn').addEventListener('click', async () => {
+      document.getElementById('admin-settings-modal').style.display = 'grid';
+      const res = await fetch(`/api/settings/profile?user_id=${user.id}`);
+      const p = await res.json();
+      document.getElementById('admin-avatar').src = p.avatar_url;
+      document.getElementById('admin-avatar-url').value = p.avatar_url;
+      document.getElementById('admin-bio').value = p.bio;
+    });
+    
+    function closeAdminSettings() {
+      document.getElementById('admin-settings-modal').style.display = 'none';
+    }
+    
+    async function saveAdminProfile() {
+      const bio = document.getElementById('admin-bio').value;
+      const avatar_url = document.getElementById('admin-avatar-url').value;
+      const res = await fetch('/api/settings/profile', {
+        method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ user_id: user.id, bio, avatar_url })
+      });
+      if (res.ok) { alert('Profile updated!'); document.getElementById('admin-avatar').src = avatar_url; }
+    }
+    
+    async function saveAdminPassword() {
+      const old_password = document.getElementById('admin-old-pwd').value;
+      const new_password = document.getElementById('admin-new-pwd').value;
+      const res = await fetch('/api/settings/password', {
+        method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ user_id: user.id, old_password, new_password })
+      });
+      if (res.ok) { alert('Password updated!'); document.getElementById('admin-old-pwd').value = ''; document.getElementById('admin-new-pwd').value = ''; }
+      else { const err = await res.json(); alert(err.detail || 'Failed'); }
+    }
+    
+loadUsers();
   </script>
+
+  <div id="admin-settings-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); place-items:center; z-index:100;">
+    <div style="background:#1e293b; border:1px solid #334155; border-radius:12px; padding:2rem; width:400px; color:#fff;">
+      <h3 style="margin-top:0;">Admin Settings</h3>
+      <img id="admin-avatar" src="" style="width:60px; height:60px; border-radius:50%; background:#334155; display:block; margin:0 auto 10px;">
+      <label style="font-size:12px; color:#94a3b8;">Avatar URL</label>
+      <input id="admin-avatar-url" style="width:100%; padding:8px; margin:4px 0 12px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:6px;">
+      
+      <label style="font-size:12px; color:#94a3b8;">Bio</label>
+      <textarea id="admin-bio" style="width:100%; padding:8px; margin:4px 0 12px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:6px; height:60px;"></textarea>
+      <button onclick="saveAdminProfile()" style="width:100%; padding:10px; background:#6366f1; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:600;">Save Profile</button>
+      
+      <hr style="border-color:#334155; margin:15px 0;">
+      <input id="admin-old-pwd" type="password" placeholder="Current Password" style="width:100%; padding:8px; margin-bottom:8px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:6px;">
+      <input id="admin-new-pwd" type="password" placeholder="New Password" style="width:100%; padding:8px; margin-bottom:8px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:6px;">
+      <button onclick="saveAdminPassword()" style="width:100%; padding:10px; background:#334155; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:600;">Update Password</button>
+      
+      <button onclick="closeAdminSettings()" style="width:100%; margin-top:20px; padding:10px; background:transparent; color:#94a3b8; border:1px solid #334155; border-radius:6px; cursor:pointer;">Close</button>
+    </div>
+  </div>
 </body>
 </html>

@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BudgetTracker — DAA Project</title>
+  <title>Dashboard — BudgetTracker</title>
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
@@ -13,39 +13,21 @@
         <div class="brand-mark">₹</div>
         <div>
           <div class="brand-title">BudgetTracker</div>
-          <div class="brand-sub">DAA Project</div>
+          <div class="brand-sub">Student Portal</div>
         </div>
       </div>
 
       <nav class="nav">
-        <button class="nav-item active" data-page="dashboard">
-          <span class="nav-icon">◧</span> Dashboard
-        </button>
-        <button class="nav-item" data-page="expenses">
-          <span class="nav-icon">≡</span> Expenses
-        </button>
-        <button class="nav-item" data-page="optimiser">
-          <span class="nav-icon">⚡</span> Optimiser
-        </button>
-        <button class="nav-item" data-page="analytics">
-          <span class="nav-icon">◔</span> Analytics
-        </button>
-        <button class="nav-item" data-page="benchmark">
-          <span class="nav-icon">⚙</span> Benchmark
-        </button>
-        <button class="nav-item" data-page="lab">
-          <span class="nav-icon">⚗</span> Theory Lab
-        </button>
-        <button class="nav-item" data-page="coverage">
-          <span class="nav-icon">✓</span> Coverage
-        </button>
-        <button class="nav-item" data-page="registry">
-          <span class="nav-icon">ⓘ</span> Algorithms
-        </button>
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">◧</span> Dashboard</button>
+        <button class="nav-item" data-page="expenses"><span class="nav-icon">≡</span> Expenses</button>
+        <button class="nav-item" data-page="optimiser"><span class="nav-icon">⚡</span> Optimiser</button>
+        <button class="nav-item" data-page="analytics"><span class="nav-icon">◔</span> Analytics</button>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="footer-note">Every sort, search and analytic here is hand-written.</div>
+        <div id="sidebar-user-widget" style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+          <!-- Profile Widget injected via JS -->
+        </div>
       </div>
     </aside>
 
@@ -53,14 +35,13 @@
       <header class="topbar">
         <h1 id="page-title">Dashboard</h1>
         <div class="topbar-actions">
-          <button id="undo-btn" class="icon-btn" title="Undo (Ctrl+Z)">↶ Undo</button>
-          <button id="redo-btn" class="icon-btn" title="Redo (Ctrl+Y)">↷ Redo</button>
+          <button id="undo-btn" class="icon-btn" title="Undo">↶ Undo</button>
+          <button id="redo-btn" class="icon-btn" title="Redo">↷ Redo</button>
+          <button id="btn-settings" class="icon-btn" title="Settings">⚙ Settings</button>
+          <button id="btn-logout" class="icon-btn" style="color:#ef4444;" title="Logout">⏻ Logout</button>
           <button id="add-btn" class="primary-btn">+ Add expense</button>
         </div>
       </header>
-
-      
-
 
       <section id="dashboard" class="page">
         <div class="cards">
@@ -86,7 +67,6 @@
           </div>
         </div>
 
-        
         <div class="panel">
           <div class="panel-header">
             <h2>Monthly Budget Limits</h2>
@@ -109,26 +89,20 @@
           <div class="panel-header">
             <h2>All expenses</h2>
             <div class="controls">
-              <input id="search-input" class="text-input" placeholder="Search description or category…" />
+              <input id="search-input" class="text-input" placeholder="Search description…" />
               <select id="sort-field" class="select">
                 <option value="date">Date</option>
                 <option value="amount_paise">Amount</option>
                 <option value="category_name">Category</option>
-                <option value="description">Description</option>
               </select>
               <select id="sort-order" class="select">
-                <option value="asc">Ascending</option>
                 <option value="desc">Descending</option>
+                <option value="asc">Ascending</option>
               </select>
               <select id="sort-algo" class="select">
-                <option value="merge_sort">Merge sort (stable)</option>
-                <option value="quick_sort">Quick sort (randomized)</option>
-                <option value="heap_sort">Heap sort</option>
-                <option value="radix_sort">Radix sort</option>
-                <option value="counting_sort">Counting sort</option>
-                <option value="insertion_sort">Insertion sort</option>
-                <option value="selection_sort">Selection sort</option>
-                <option value="bubble_sort">Bubble sort</option>
+                <option value="merge_sort">Merge Sort</option>
+                <option value="quick_sort">Quick Sort</option>
+                <option value="heap_sort">Heap Sort</option>
               </select>
             </div>
           </div>
@@ -137,180 +111,20 @@
         </div>
       </section>
 
-      
-
-            <section id="benchmark" class="page hidden">
-        <div class="panel">
-          <div class="panel-header">
-            <h2>Benchmark Lab</h2>
-            <span class="panel-hint">Generated via <code>python -m benchmarks.run_benchmarks</code></span>
-          </div>
-          <div class="benchmark-grid">
-            <div class="benchmark-card">
-              <img src="/benchmarks/results/sort_time_vs_n.png" alt="Sort time vs n" />
-              <p>Sort time vs n (random data, log-log scale)</p>
-            </div>
-            <div class="benchmark-card">
-              <img src="/benchmarks/results/sort_by_distribution.png" alt="Sort by distribution" />
-              <p>Sort time by data distribution (n=2000)</p>
-            </div>
-            <div class="benchmark-card">
-              <img src="/benchmarks/results/quickselect_vs_sort.png" alt="Quickselect vs Sort" />
-              <p>Quickselect O(n) vs Merge Sort O(n log n)</p>
-            </div>
-            <div class="benchmark-card">
-              <img src="/benchmarks/results/greedy_vs_brute.png" alt="Greedy vs Brute Force" />
-              <p>Job Scheduling: Greedy O(n log n) vs Brute Force O(2^n)</p>
-            </div>
-            <div class="benchmark-card">
-              <img src="/benchmarks/results/huffman_compression.png" alt="Huffman Compression" />
-              <p>Huffman Compression Ratio</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="registry" class="page hidden">
-        <div class="panel">
-          <h2>Algorithm registry</h2>
-          <p class="muted">Every algorithm with its unit, paradigm and complexity.</p>
-          <div id="registry-body"></div>
-        </div>
-      </section>
-          <section id="analytics" class="page hidden">
-        <div class="cards">
-          <div class="card">
-            <div class="card-label">Median expense</div>
-            <div class="card-value" id="an-median">—</div>
-            <div class="card-sub" id="an-median-sub">quickselect</div>
-          </div>
-          <div class="card">
-            <div class="card-label">90th percentile</div>
-            <div class="card-value" id="an-p90">—</div>
-            <div class="card-sub">above this is unusual</div>
-          </div>
-          <div class="card">
-            <div class="card-label">Worst streak</div>
-            <div class="card-value" id="an-streak">—</div>
-            <div class="card-sub" id="an-streak-sub">max-sum subarray</div>
-          </div>
-          <div class="card">
-            <div class="card-label">Dominant category</div>
-            <div class="card-value" id="an-dominant">—</div>
-            <div class="card-sub">Boyer-Moore majority</div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <h2>Spend by category</h2>
-          <canvas id="category-chart" height="220"></canvas>
-        </div>
-
-        <div class="panel">
-          <h2>Outliers <span class="panel-hint">(IQR method, factor 1.5)</span></h2>
-          <div id="outliers-table" class="table-wrap"></div>
-        </div>
-
-        <div class="panel">
-          <h2>Possible duplicates <span class="panel-hint">(closest pair D&amp;C)</span></h2>
-          <div id="duplicates-table" class="table-wrap"></div>
-        </div>
-
-        <div class="panel">
-          <h2>Ranking change <span class="panel-hint">(inversion count vs last month)</span></h2>
-          <p class="muted" id="inversions-text">—</p>
-        </div>
-      </section>
       <section id="optimiser" class="page hidden">
         <div class="panel">
-          <div class="panel-header">
-            <h2>Goal funding <span class="panel-hint">(fractional knapsack)</span></h2>
-            <div class="controls">
-              <input id="savings-input" class="text-input" type="number" min="0" step="100" value="8000" placeholder="Monthly savings (₹)" />
-              <button id="run-goals" class="primary-btn">Optimise</button>
-            </div>
-          </div>
-          <div id="goals-result"></div>
-        </div>
-
-        <div class="panel">
-          <h2>Bill schedule <span class="panel-hint">(job sequencing with deadlines)</span></h2>
-          <div id="bills-result"></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-header">
-            <h2>Cash breakdown <span class="panel-hint">(greedy coin change)</span></h2>
-            <div class="controls">
-              <input id="change-input" class="text-input" type="number" min="0" step="1" value="1237" placeholder="Amount (₹)" />
-              <button id="run-change" class="primary-btn">Break down</button>
-            </div>
-          </div>
-          <div id="change-result"></div>
-        </div>
-
-        <div class="panel">
-          <h2>Shift picks <span class="panel-hint">(interval scheduling)</span></h2>
-          <div id="shifts-result"></div>
-        </div>
-
-        <div class="panel">
-          <h2>Roommate settlement <span class="panel-hint">(min transactions, two heaps)</span></h2>
-          <div id="settle-result"></div>
-        </div>
-
-        <div class="panel">
-          <h2>Expense log compression <span class="panel-hint">(Huffman coding)</span></h2>
-          <div id="huffman-result"></div>
-        </div>
-      </section>
-      <section id="lab" class="page hidden">
-        <div class="panel">
-          <div class="panel-header">
-            <h2>Adversary lower-bound lab</h2>
-            <div class="controls">
-              <label style="display:flex;gap:6px;align-items:center;font-size:13px">
-                n = <input id="adv-n" class="text-input" type="number" min="2" max="7" value="4" style="min-width:70px" />
-              </label>
-              <button id="adv-run" class="primary-btn">Run</button>
-            </div>
-          </div>
-          <p class="muted">Empirically verify that ⌈log₂(n!)⌉ is the minimum worst-case comparison count for any comparison sort. We enumerate all n! permutations, run merge sort on each, and compare its comparison counts to the bound.</p>
-          <div id="adversary-result"></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-header">
-            <h2>Master theorem calculator</h2>
-            <div class="controls">
-              <label style="display:flex;gap:6px;align-items:center;font-size:13px">
-                a = <input id="mt-a" class="text-input" type="number" min="1" value="2" style="min-width:60px" />
-              </label>
-              <label style="display:flex;gap:6px;align-items:center;font-size:13px">
-                b = <input id="mt-b" class="text-input" type="number" min="2" value="2" style="min-width:60px" />
-              </label>
-              <label style="display:flex;gap:6px;align-items:center;font-size:13px">
-                d = <input id="mt-d" class="text-input" type="number" min="0" step="0.5" value="1" style="min-width:60px" />
-              </label>
-              <button id="mt-run" class="primary-btn">Solve</button>
-            </div>
-          </div>
-          <p class="muted">Solves T(n) = a·T(n/b) + Θ(n^d)</p>
-          <div id="mt-presets"></div>
-          <div id="mt-result"></div>
+          <h2>Goal funding (Fractional Knapsack)</h2>
+          <div id="goals-result" style="margin-top:12px; color:#94a3b8;">Loading goals...</div>
         </div>
       </section>
 
-      <section id="coverage" class="page hidden">
+      <section id="analytics" class="page hidden">
         <div class="panel">
-          <div class="panel-header">
-            <h2>Syllabus coverage</h2>
-            <span class="panel-hint" id="coverage-summary">Loading…</span>
-          </div>
-          <div id="coverage-body"></div>
+          <h2>Analytics</h2>
+          <p class="muted">Advanced analytics loading...</p>
         </div>
       </section>
-</main>
+    </main>
   </div>
 
   <!-- Add / edit expense modal -->
@@ -332,16 +146,13 @@
           <select id="f-category" required></select>
         </label>
         <label>Description
-          <input id="f-description" type="text" placeholder="e.g. Canteen lunch" autocomplete="off" />
-          <div id="autocomplete-suggestions" class="autocomplete-list"></div>
+          <input id="f-description" type="text" placeholder="e.g. Canteen lunch" />
         </label>
         <label>Payment mode
           <select id="f-mode">
             <option value="cash">Cash</option>
             <option value="upi">UPI</option>
             <option value="card">Card</option>
-            <option value="netbanking">Net banking</option>
-            <option value="wallet">Wallet</option>
           </select>
         </label>
         <div class="modal-footer">
@@ -352,18 +163,38 @@
     </div>
   </div>
 
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Profile Settings</h3>
+        <button id="close-settings" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="text-align:center; margin-bottom: 20px;">
+          <img id="settings-avatar" src="" style="width: 80px; height: 80px; border-radius: 50%; background: #334155;">
+          <div style="margin-top:10px;">
+            <label style="font-size:12px; color:#94a3b8;">Avatar URL</label>
+            <input id="settings-avatar-url" class="text-input" style="width:100%; margin-top:4px;" placeholder="https://...">
+          </div>
+        </div>
+        <label>Bio</label>
+        <textarea id="settings-bio" class="text-input" style="width:100%; height:60px; resize:none; margin-bottom:12px;"></textarea>
+        <button id="save-profile" class="primary-btn" style="width:100%;">Save Profile</button>
+        <hr style="border-color:#334155; margin: 20px 0;">
+        <h4 style="margin-bottom:10px; font-size:14px;">Change Password</h4>
+        <input id="old-pwd" type="password" class="text-input" style="width:100%; margin-bottom:8px;" placeholder="Current Password">
+        <input id="new-pwd" type="password" class="text-input" style="width:100%; margin-bottom:12px;" placeholder="New Password">
+        <button id="save-password" class="ghost-btn" style="width:100%;">Update Password</button>
+        <hr style="border-color:#334155; margin: 20px 0;">
+        <button id="delete-account" class="ghost-btn" style="width:100%; color:#ef4444; border-color:#ef4444;">Permanently Delete Account</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/static/js/chart.min.js"></script>
   <script src="/static/js/api.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>
-
-
-
-
-
-
-
-
