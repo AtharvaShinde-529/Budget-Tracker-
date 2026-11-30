@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -71,8 +71,19 @@ def list_categories():
 
 # ---------- expenses: list + sort ----------
 
+from backend.services.auth_service import authenticate_user
+
+@app.post("/login")
+def login(body: dict):
+    user = authenticate_user(body.get("username"), body.get("password"))
+    if not user:
+        raise HTTPException(401, "Invalid credentials")
+    return {"status": "success", "user": user}
+
 @app.get("/expenses", response_model=SortResult)
 def list_expenses(
+    user_id: int = Query(None),
+    role: str = Query("user"),
     field: str = "date",
     order: str = "asc",
     algo: str = "merge_sort",
