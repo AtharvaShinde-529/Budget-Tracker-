@@ -10,7 +10,20 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark">₹</div>
+        <!-- NEW SVG LOGO -->
+        <div class="brand-mark" style="background: transparent; box-shadow: none;">
+          <svg width="36" height="36" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" rx="20" fill="url(#paint0_linear)"/>
+            <path d="M30 65V35H40V65H30ZM45 70V30H55V70H45ZM60 60V40H70V60H60Z" fill="white" opacity="0.9"/>
+            <circle cx="75" cy="25" r="10" fill="#f59e0b"/>
+            <defs>
+              <linearGradient id="paint0_linear" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#6366f1"/>
+                <stop offset="1" stop-color="#4f46e5"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
         <div>
           <div class="brand-title">BudgetTracker</div>
           <div class="brand-sub">Student Portal</div>
@@ -20,8 +33,8 @@
       <nav class="nav">
         <button class="nav-item active" data-page="dashboard"><span class="nav-icon">◧</span> Dashboard</button>
         <button class="nav-item" data-page="expenses"><span class="nav-icon">≡</span> Expenses</button>
-        <button class="nav-item" data-page="optimiser"><span class="nav-icon">⚡</span> Optimiser</button>
         <button class="nav-item" data-page="analytics"><span class="nav-icon">◔</span> Analytics</button>
+        <button class="nav-item" data-page="optimiser"><span class="nav-icon">⚡</span> Optimiser</button>
       </nav>
 
       <div class="sidebar-footer">
@@ -43,6 +56,7 @@
         </div>
       </header>
 
+      <!-- DASHBOARD PAGE -->
       <section id="dashboard" class="page">
         <div class="cards">
           <div class="card">
@@ -84,6 +98,7 @@
         </div>
       </section>
 
+      <!-- EXPENSES PAGE -->
       <section id="expenses" class="page hidden">
         <div class="panel">
           <div class="panel-header">
@@ -103,6 +118,7 @@
                 <option value="merge_sort">Merge Sort</option>
                 <option value="quick_sort">Quick Sort</option>
                 <option value="heap_sort">Heap Sort</option>
+                <option value="insertion_sort">Insertion Sort</option>
               </select>
             </div>
           </div>
@@ -111,17 +127,63 @@
         </div>
       </section>
 
-      <section id="optimiser" class="page hidden">
+      <!-- ANALYTICS PAGE -->
+      <section id="analytics" class="page hidden">
+        <div class="cards">
+          <div class="card">
+            <div class="card-label">Median Expense</div>
+            <div class="card-value" id="an-median" style="color:#818cf8;">—</div>
+            <div class="card-sub">Randomized Quickselect</div>
+          </div>
+          <div class="card">
+            <div class="card-label">90th Percentile</div>
+            <div class="card-value" id="an-p90">—</div>
+            <div class="card-sub">Anything above is unusual</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Worst Overspend Streak</div>
+            <div class="card-value" id="an-streak">—</div>
+            <div class="card-sub" id="an-streak-sub">Max-Sum Subarray</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Dominant Category</div>
+            <div class="card-value" id="an-dominant">—</div>
+            <div class="card-sub">Boyer-Moore Majority</div>
+          </div>
+        </div>
+
         <div class="panel">
-          <h2>Goal funding (Fractional Knapsack)</h2>
-          <div id="goals-result" style="margin-top:12px; color:#94a3b8;">Loading goals...</div>
+          <h2>Spend by Category</h2>
+          <canvas id="category-chart" height="220"></canvas>
+        </div>
+        
+        <div class="panel">
+          <h2>Possible Duplicates (Closest Pair D&C)</h2>
+          <div id="duplicates-table" class="table-wrap"></div>
         </div>
       </section>
 
-      <section id="analytics" class="page hidden">
+      <!-- OPTIMISER PAGE -->
+      <section id="optimiser" class="page hidden">
         <div class="panel">
-          <h2>Analytics</h2>
-          <p class="muted">Advanced analytics loading...</p>
+          <div class="panel-header">
+            <h2>Goal Funding (Fractional Knapsack)</h2>
+            <div class="controls">
+              <input id="savings-input" class="text-input" type="number" min="0" step="100" value="5000" placeholder="Monthly savings (₹)" />
+              <button id="run-goals" class="primary-btn">Optimise</button>
+            </div>
+          </div>
+          <div id="goals-result"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Bill Schedule (Job Sequencing)</h2>
+          <div id="bills-result"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Expense Log Compression (Huffman)</h2>
+          <div id="huffman-result"></div>
         </div>
       </section>
     </main>
@@ -194,6 +256,8 @@
 
   <div id="toast" class="toast hidden"></div>
 
+  <!-- Chart.js for Analytics -->
+  <script src="/static/js/chart.min.js"></script>
   <script src="/static/js/api.js"></script>
   <script src="/static/js/app.js"></script>
 </body>

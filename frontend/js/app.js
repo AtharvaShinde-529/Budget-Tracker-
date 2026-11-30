@@ -1,5 +1,6 @@
 
 const state = { categories: [], currentPage: "dashboard", allRows: [] };
+let categoryChart = null;
 
 function rupeesFromPaise(p) { return "₹" + (p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
 function paiseFromRupees(r) { return Math.round(parseFloat(r) * 100); }
@@ -20,17 +21,19 @@ function showPage(name) {
   
   document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.page === name));
   
-  const titles = { dashboard: "Dashboard", expenses: "Expenses", optimiser: "Optimiser", analytics: "Analytics" };
+  const titles = { dashboard: "Dashboard", expenses: "Expenses", analytics: "Analytics", optimiser: "Optimiser" };
   document.getElementById("page-title").textContent = titles[name] || name;
 
   if (name === "dashboard") loadDashboard();
   if (name === "expenses") loadExpenses();
+  if (name === "analytics") loadAnalytics();
   if (name === "optimiser") loadOptimiser();
 }
 
 async function loadDashboard() {
   try {
-    const progress = await fetch("/analytics/budget-progress").then(r => r.json());
+    const _u = JSON.parse(localStorage.getItem('bt_user') || '{}');
+    const progress = await fetch(`/analytics/budget-progress?user_id=${_u.id || ''}&role=${_u.role || 'user'}`).then(r => r.json());
     const progHtml = progress.map(p => `
       <div style="margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
@@ -82,18 +85,80 @@ async function loadExpenses() {
   } catch (e) { toast(e.message, "error"); }
 }
 
-async function loadOptimiser() {
+async function loadAnalytics() {
   try {
     const user = JSON.parse(localStorage.getItem('bt_user'));
+    const q = `?user_id=${user.id}&role=${user.role}`;
+    
+    const [med, p90, streak, dom, dupRes, cats] = await Promise.all([
+      fetch(`/analytics/median${q}`).then(r => r.json()),
+      fetch(`/analytics/percentile?p=90&user_id=${user.id}&role=${user.role}`).then(r => r.json()),
+      fetch(`/analytics/streak${q}`).then(r => r.json()),
+      fetch(`/analytics/dominant-category${q}`).then(r => r.json()),
+      fetch(`/analytics/duplicates${q}`).then(r => r.json()),
+      fetch(`/analytics/category-totals${q}`).then(r => r.json()),
+    ]);
+
+    document.getElementById("an-median").textContent = rupeesFromPaise(med.median_paise || 0);
+    document.getElementById("an-p90").textContent = rupeesFromPaise(p90.value_paise || 0);
+    
+    if (streak.start && streak.end) {
+      document.getElementById("an-streak").textContent = rupeesFromPaise(streak.sum_paise);
+      document.getElementById("an-streak-sub").textContent = `${streak.start} to ${streak.end}`;
+    }
+    if (dom.category) document.getElementById("an-dominant").textContent = dom.category;
+
+    // Duplicates Table
+    const dups = dupRes.duplicates || [];
+    document.getElementById("duplicates-table").innerHTML = dups.length === 2 
+      ? `<table class="data-table"><tr><td>${fmtDate(dups[0].date)}</td><td>${dups[0].description}</td><td>${rupeesFromPaise(dups[0].amount_paise)}</td></tr>
+         <tr><td>${fmtDate(dups[1].date)}</td><td>${dups[1].description}</td><td>${rupeesFromPaise(dups[1].amount_paise)}</td></tr></table>`
+      : "<p style='color:#94a3b8;'>No suspicious duplicates found.</p>";
+
+    // Chart
+    if (categoryChart) categoryChart.destroy();
+    categoryChart = new Chart(document.getElementById("category-chart"), {
+      type: "bar",
+      data: { labels: cats.map(c => c.category), datasets: [{ label: "Total (₹)", data: cats.map(c => c.total_paise / 100), backgroundColor: cats.map(c => c.color) }] },
+      options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }, y: { ticks: { color: "#fff" }, grid: { display: false } } } }
+    });
+  } catch (e) { toast("Analytics failed: " + e.message, "error"); }
+}
+
+async function loadOptimiser() {
+  try {
+    const amount = parseInt(document.getElementById("savings-input").value || "5000", 10) * 100;
+    
+    // Goals
     const res = await fetch("/optimize/goals", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ monthly_savings_paise: 50000 })
+      body: JSON.stringify({ monthly_savings_paise: amount })
     }).then(r => r.json());
-    const html = res.picked.map(p => `<div style="margin-bottom:8px; padding:10px; background:var(--surface-2); border-radius:6px;">
-      <strong>${p.name}</strong> — ${rupeesFromPaise(p.weight_taken_paise)} (${Math.round(p.fraction*100)}% funded)
-    </div>`).join("");
-    document.getElementById("goals-result").innerHTML = html;
-  } catch (e) {}
+    
+    document.getElementById("goals-result").innerHTML = `
+      <p style="color:#94a3b8; margin-bottom:10px;">Allocated ${rupeesFromPaise(res.total_spent_paise)} of ${rupeesFromPaise(res.monthly_savings_paise)}</p>
+      <table class="data-table">
+        <thead><tr><th>Goal</th><th>Cost</th><th>Status</th></tr></thead>
+        <tbody>${res.picked.map(p => `<tr><td>${p.name}</td><td>${rupeesFromPaise(p.weight_taken_paise)}</td><td>${p.fraction === 1 ? "Fully funded" : `${Math.round(p.fraction*100)}% funded`}</td></tr>`).join("")}</tbody>
+      </table>
+    `;
+
+    // Bills
+    const bills = await fetch("/optimize/bills").then(r => r.json());
+    document.getElementById("bills-result").innerHTML = `
+      <p style="color:#94a3b8; margin-bottom:10px;">Penalty avoided: ${rupeesFromPaise(bills.penalty_saved_paise)}</p>
+      <table class="data-table">
+        <thead><tr><th>Day</th><th>Bill</th><th>Penalty</th></tr></thead>
+        <tbody>${bills.scheduled.map(s => `<tr><td>Day ${s.slot}</td><td>${s.name}</td><td>${rupeesFromPaise(s.penalty_paise)}</td></tr>`).join("")}</tbody>
+      </table>
+    `;
+
+    // Huffman
+    const huf = await fetch("/compress/huffman").then(r => r.json());
+    document.getElementById("huffman-result").innerHTML = `
+      <p style="color:#94a3b8;">Compression ratio: <strong style="color:#10b981;">${(huf.compression_ratio * 100).toFixed(1)}%</strong> of original size. Unique chars: ${huf.unique_chars}. Prefix-free: ${huf.prefix_free ? "Yes" : "No"}.</p>
+    `;
+  } catch (e) { toast("Optimiser failed: " + e.message, "error"); }
 }
 
 function renderTable(container, rows, showActions) {
@@ -220,6 +285,8 @@ async function boot() {
     document.getElementById('modal-backdrop').classList.add("hidden");
     loadDashboard();
   });
+
+  document.getElementById("run-goals")?.addEventListener("click", loadOptimiser);
 
   setupSettingsModal();
   await renderProfileWidget();

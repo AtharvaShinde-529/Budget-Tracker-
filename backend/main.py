@@ -316,9 +316,7 @@ def favicon():
 
 
 # ---------- analytics (D&C + order statistics) ----------
-
 from backend.services.analytics_service import AnalyticsService
-
 
 @contextmanager
 def analytics():
@@ -330,71 +328,65 @@ def analytics():
     finally:
         conn.close()
 
-
 @app.get("/analytics/summary")
-def analytics_summary():
+def analytics_summary(user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.summary()
-
+        return s.summary(user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/median")
-def analytics_median():
+def analytics_median(user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.median_expense()
-
+        return s.median_expense(user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/percentile")
-def analytics_percentile(p: float = 90.0):
+def analytics_percentile(p: float = 90.0, user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.percentile(p)
-
+        return s.percentile(p, user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/top-k")
-def analytics_top_k(k: int = 5):
+def analytics_top_k(k: int = 5, user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.top_k(k)
-
+        return s.top_k(k, user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/outliers")
-def analytics_outliers():
+def analytics_outliers(user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.outliers()
-
+        return s.outliers(user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/streak")
-def analytics_streak():
+def analytics_streak(user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.worst_streak()
-
+        return s.worst_streak(user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/inversions")
-def analytics_inversions():
+def analytics_inversions(user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.inversions()
-
+        return s.inversions(user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/dominant-category")
-def analytics_dominant_category():
+def analytics_dominant_category(user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.dominant_category()
-
+        return s.dominant_category(user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/duplicates")
-def analytics_duplicates():
+def analytics_duplicates(user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.duplicates()
-
+        return s.duplicates(user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/category-totals")
-def analytics_category_totals():
+def analytics_category_totals(user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.category_totals()
-
+        return s.category_totals(user_id=user_id if role != "admin" else None)
 
 @app.get("/analytics/daily-spend")
-def analytics_daily_spend(days: int = 30):
+def analytics_daily_spend(days: int = 30, user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
-        return s.daily_spend(days)
+        return s.daily_spend(user_id=user_id if role != "admin" else None, days=days)
+
+@app.get("/analytics/budget-progress")
+def analytics_budget_progress(user_id: int = Query(None), role: str = Query("user")):
+    with analytics() as s:
+        return s.budget_progress(user_id=user_id if role != "admin" else None)
 
 
 # ---------- optimiser (greedy + huffman) ----------
