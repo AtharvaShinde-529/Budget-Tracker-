@@ -416,3 +416,32 @@ table.data-table {
   font-size: 11px;
   color: var(--text-dim);
 }
+
+/* ---------- benchmark grid ---------- */
+.benchmark-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+  margin-top: 16px;
+}
+.benchmark-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.benchmark-card img {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  background: #fff; /* Matplotlib charts have white backgrounds */
+}
+.benchmark-card p {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-dim);
+  text-align: center;
+}

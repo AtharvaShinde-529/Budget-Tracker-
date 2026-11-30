@@ -342,3 +342,4 @@ def coverage():
         "summary": coverage_module.coverage_summary(),
         "rows": coverage_module.COVERAGE,
     }
+

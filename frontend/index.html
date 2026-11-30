@@ -127,10 +127,34 @@
 
       
 
-      <section id="benchmark" class="page hidden">
+            <section id="benchmark" class="page hidden">
         <div class="panel">
-          <h2>Benchmark lab</h2>
-          <p class="muted">Sorting comparison benchmark arrives in a later step.</p>
+          <div class="panel-header">
+            <h2>Benchmark Lab</h2>
+            <span class="panel-hint">Generated via <code>python -m benchmarks.run_benchmarks</code></span>
+          </div>
+          <div class="benchmark-grid">
+            <div class="benchmark-card">
+              <img src="/benchmarks/results/sort_time_vs_n.png" alt="Sort time vs n" />
+              <p>Sort time vs n (random data, log-log scale)</p>
+            </div>
+            <div class="benchmark-card">
+              <img src="/benchmarks/results/sort_by_distribution.png" alt="Sort by distribution" />
+              <p>Sort time by data distribution (n=2000)</p>
+            </div>
+            <div class="benchmark-card">
+              <img src="/benchmarks/results/quickselect_vs_sort.png" alt="Quickselect vs Sort" />
+              <p>Quickselect O(n) vs Merge Sort O(n log n)</p>
+            </div>
+            <div class="benchmark-card">
+              <img src="/benchmarks/results/greedy_vs_brute.png" alt="Greedy vs Brute Force" />
+              <p>Job Scheduling: Greedy O(n log n) vs Brute Force O(2^n)</p>
+            </div>
+            <div class="benchmark-card">
+              <img src="/benchmarks/results/huffman_compression.png" alt="Huffman Compression" />
+              <p>Huffman Compression Ratio</p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -323,6 +347,7 @@
   <script src="/static/js/app.js"></script>
 </body>
 </html>
+
 
 
 
