@@ -21,6 +21,11 @@ FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 app = FastAPI(title="BudgetTracker - DAA Project", version="0.2.0")
 app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
+BENCHMARKS_DIR = Path(__file__).resolve().parents[1] / "benchmarks" / "results"
+if BENCHMARKS_DIR.exists():
+    app.mount("/benchmarks/results", StaticFiles(directory=str(BENCHMARKS_DIR)), name="benchmark_results")
+
+
 
 @app.on_event("startup")
 def _startup():
