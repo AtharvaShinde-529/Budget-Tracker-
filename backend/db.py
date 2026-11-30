@@ -29,6 +29,23 @@ CREATE TABLE IF NOT EXISTS expenses (
     created_at TEXT NOT NULL,
     FOREIGN KEY (category_id) REFERENCES categories(id)
 );
+
+CREATE TABLE IF NOT EXISTS goals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    cost_paise INTEGER NOT NULL,
+    priority INTEGER NOT NULL DEFAULT 5,
+    saved_paise INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS bills (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    amount_paise INTEGER NOT NULL,
+    deadline_day INTEGER NOT NULL,
+    penalty_paise INTEGER NOT NULL DEFAULT 0,
+    paid INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category_id);
 

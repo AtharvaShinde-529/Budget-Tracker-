@@ -14,6 +14,9 @@ from datetime import datetime
 from backend.algorithms import searching, sorting
 from backend.algorithms.structures import Stack
 
+GLOBAL_UNDO_STACK = Stack()
+GLOBAL_REDO_STACK = Stack()
+
 
 SORT_FUNCS = {
     "insertion_sort": sorting.insertion_sort,
@@ -49,8 +52,8 @@ class ExpenseService:
 
     def __init__(self, conn):
         self.conn = conn
-        self.undo_stack = Stack()
-        self.redo_stack = Stack()
+        self.undo_stack = GLOBAL_UNDO_STACK
+        self.redo_stack = GLOBAL_REDO_STACK
 
     # ---------- reads ----------
 
@@ -94,7 +97,7 @@ class ExpenseService:
             by_amount = {}
             for r in rows:
                 by_amount.setdefault(r["amount_paise"], []).append(r)
-            out_rows = [by_amount[amt].pop() for amt in sorted_amounts]
+            out_rows = [by_amount[amt].pop(0) for amt in sorted_amounts]
             return out_rows, {
                 "algorithm": algorithm,
                 "comparisons": stats.comparisons,

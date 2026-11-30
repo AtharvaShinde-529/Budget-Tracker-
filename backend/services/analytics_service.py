@@ -1,7 +1,7 @@
 """Analytics service: ties the D&C and order-statistics algorithms to real data."""
 
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from backend.algorithms import divide_conquer, order_stats
 
@@ -86,7 +86,13 @@ class AnalyticsService:
         daily = defaultdict(int)
         for r in rows:
             daily[r["date"]] += r["amount_paise"]
-        days = sorted(daily)
+        min_date = date.fromisoformat(min(daily))
+        max_date = date.fromisoformat(max(daily))
+        days = []
+        current_d = min_date
+        while current_d <= max_date:
+            days.append(current_d.isoformat())
+            current_d += timedelta(days=1)
         if len(days) < 2:
             return {"start": days[0] if days else None,
                     "end": days[0] if days else None,
@@ -183,13 +189,18 @@ class AnalyticsService:
                 d = 0
             return (d, r["amount_paise"] / 100.0)
 
-        pts = [to_point(r) for r in rows]
+        raw_pts = [to_point(r) for r in rows]
+        min_d = min(p[0] for p in raw_pts)
+        max_d = max(p[0] for p in raw_pts) or 1
+        min_a = min(p[1] for p in raw_pts)
+        max_a = max(p[1] for p in raw_pts) or 1
+        pts = [((p[0] - min_d) / (max_d - min_d) * 100, (p[1] - min_a) / (max_a - min_a) * 100) for p in raw_pts]
         dist_sq, i, j, stats = divide_conquer.closest_pair(pts)
         # Only flag when the pair is genuinely close (within tolerance on both axes)
         flag = False
         if dist_sq is not None and i >= 0 and j >= 0:
-            dy = abs(pts[i][0] - pts[j][0])
-            damt = abs(pts[i][1] - pts[j][1]) * 100
+            dy = abs(raw_pts[i][0] - raw_pts[j][0])
+            damt = abs(raw_pts[i][1] - raw_pts[j][1]) * 100
             flag = dy <= 2 and damt <= tolerance_paise
         return {
             "duplicates": [rows[i], rows[j]] if flag else [],
