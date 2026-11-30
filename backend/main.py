@@ -60,9 +60,72 @@ def root():
 def login_page():
     return FileResponse(str(FRONTEND_DIR / "login.html"))
 
+
+@app.get("/admin")
+def admin_page():
+    return FileResponse(str(FRONTEND_DIR / "admin.html"))
+
 @app.get("/app")
 def app_page():
     return FileResponse(str(FRONTEND_DIR / "app.html"))
+
+
+@app.get("/admin/summary")
+def admin_summary():
+    conn = get_conn()
+    try:
+        # Platform-wide totals
+        totals = conn.execute("SELECT SUM(amount_paise) as total_p, COUNT(*) as total_c FROM expenses").fetchone()
+        
+        # Per-user breakdown
+        user_stats = conn.execute("""
+            SELECT u.id, u.username, u.role, 
+                   COALESCE(SUM(e.amount_paise), 0) as total_paise,
+                   COUNT(e.id) as expense_count
+            FROM users u
+            LEFT JOIN expenses e ON u.id = e.user_id
+            GROUP BY u.id
+        """).fetchall()
+        
+        return {
+            "platform_total_paise": totals["total_p"] or 0,
+            "platform_total_count": totals["total_c"] or 0,
+            "users": [dict(u) for u in user_stats]
+        }
+    finally:
+        conn.close()
+
+
+@app.get("/admin/users")
+def admin_get_users():
+    conn = get_conn()
+    try:
+        users = conn.execute("""
+            SELECT u.id, u.username, u.role, u.is_blocked,
+                   COALESCE(SUM(e.amount_paise), 0) as total_spend,
+                   COUNT(e.id) as tx_count
+            FROM users u
+            LEFT JOIN expenses e ON u.id = e.user_id
+            GROUP BY u.id
+        """).fetchall()
+        return [dict(u) for u in users]
+    finally:
+        conn.close()
+
+@app.post("/admin/users/{user_id}/toggle-block")
+def admin_toggle_block(user_id: int):
+    conn = get_conn()
+    try:
+        user = conn.execute("SELECT role, is_blocked FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not user: raise HTTPException(404, "User not found")
+        if user["role"] == "admin": raise HTTPException(400, "Cannot block an admin")
+        
+        new_status = 0 if user["is_blocked"] == 1 else 1
+        conn.execute("UPDATE users SET is_blocked = ? WHERE id = ?", (new_status, user_id))
+        conn.commit()
+        return {"status": "success", "is_blocked": new_status}
+    finally:
+        conn.close()
 
 @app.get("/health")
 def health():
@@ -88,9 +151,12 @@ from backend.services.auth_service import authenticate_user
 
 @app.post("/login")
 def login(body: dict):
-    user = authenticate_user(body.get("username"), body.get("password"))
-    if not user:
-        raise HTTPException(401, "Invalid credentials")
+    try:
+        user = authenticate_user(body.get("username"), body.get("password"))
+        if not user:
+            raise HTTPException(401, "Invalid credentials")
+    except ValueError as e:
+        raise HTTPException(403, str(e))
     return {"status": "success", "user": user}
 
 @app.get("/expenses", response_model=SortResult)

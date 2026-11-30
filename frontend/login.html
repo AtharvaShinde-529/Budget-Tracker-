@@ -56,7 +56,7 @@
         if (!res.ok) throw new Error('Login failed');
         const data = await res.json();
         localStorage.setItem('bt_user', JSON.stringify(data.user));
-        window.location.href = '/app';
+        window.location.href = data.user.role === 'admin' ? '/admin' : '/app';
       } catch (err) {
         errorDiv.style.display = 'block';
       }
