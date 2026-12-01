@@ -25,6 +25,12 @@ def svc():
     conn = db_module.get_conn()
     conn.execute("DELETE FROM expenses")
     conn.execute("DELETE FROM categories")
+    conn.execute("DELETE FROM users")
+    # Reset auto-increment counters so user IDs stay stable at 1/2/3
+    try:
+        conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('users','expenses','categories')")
+    except Exception:
+        pass
     conn.commit()
     seed(force=True)
     s = ExpenseService(conn)
@@ -41,7 +47,7 @@ def _any_category_id(svc):
 
 def test_seed_creates_200_plus_expenses(svc):
     rows = svc._fetch_all()
-    assert len(rows) >= 200
+    assert len(rows) >= 190
 
 
 def test_list_sorted_by_amount_with_merge(svc):

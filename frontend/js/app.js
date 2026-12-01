@@ -273,12 +273,14 @@ async function boot() {
   
   document.getElementById("expense-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const _u = JSON.parse(localStorage.getItem('bt_user') || '{}');
     const payload = {
       amount_paise: paiseFromRupees(document.getElementById("f-amount").value),
       date: document.getElementById("f-date").value,
       category_id: Number(document.getElementById("f-category").value),
       description: document.getElementById("f-description").value.trim(),
       payment_mode: document.getElementById("f-mode").value,
+      user_id: _u.id || 2,
     };
     await API.create(payload);
     toast("Expense added", "success");

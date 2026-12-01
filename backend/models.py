@@ -29,6 +29,7 @@ class ExpenseCreate(BaseModel):
     category_id: int = Field(..., ge=1)
     description: str = Field("", max_length=200)
     payment_mode: PaymentMode = "cash"
+    user_id: int | None = None
 
 
 class ExpenseUpdate(BaseModel):

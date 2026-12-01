@@ -57,6 +57,18 @@ class ExpenseService:
 
     # ---------- reads ----------
 
+    def _default_user_id(self) -> int:
+        """Return a valid user id to use when the caller doesn't supply one."""
+        row = self.conn.execute(
+            "SELECT id FROM users WHERE role='user' ORDER BY id LIMIT 1"
+        ).fetchone()
+        if row:
+            return row["id"]
+        row = self.conn.execute("SELECT id FROM users ORDER BY id LIMIT 1").fetchone()
+        if row:
+            return row["id"]
+        return 1  # last-resort: will still fail FK if users table is empty, which is correct
+
     def list_categories(self):
         rows = self.conn.execute(
             "SELECT id, name, color, monthly_limit_paise FROM categories ORDER BY name"
@@ -168,7 +180,7 @@ class ExpenseService:
 
     def _row_fields(self, expense_id):
         row = self.conn.execute(
-            "SELECT amount_paise, date, category_id, description, payment_mode "
+            "SELECT amount_paise, date, category_id, description, payment_mode, user_id "
             "FROM expenses WHERE id = ?",
             (expense_id,),
         ).fetchone()
@@ -191,13 +203,14 @@ class ExpenseService:
             )
         elif kind == "insert_with_id":
             f = op["fields"]
+            user_id = f.get("user_id") or self._default_user_id()
             self.conn.execute(
                 "INSERT INTO expenses "
-                "(id, amount_paise, date, category_id, description, payment_mode, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "(id, amount_paise, date, category_id, description, payment_mode, created_at, user_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (op["id"], f["amount_paise"], f["date"], f["category_id"],
                  f["description"], f["payment_mode"],
-                 datetime.now().strftime("%Y-%m-%dT%H:%M:%S")),
+                 datetime.now().strftime("%Y-%m-%dT%H:%M:%S"), user_id),
             )
         else:
             raise ValueError(f"unknown op {kind}")
@@ -211,12 +224,13 @@ class ExpenseService:
 
     def create(self, payload):
         now = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+        user_id = payload.get("user_id") or self._default_user_id()
         cur = self.conn.execute(
             "INSERT INTO expenses "
-            "(amount_paise, date, category_id, description, payment_mode, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "(amount_paise, date, category_id, description, payment_mode, created_at, user_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
             (payload["amount_paise"], payload["date"], payload["category_id"],
-             payload.get("description", ""), payload.get("payment_mode", "cash"), now),
+             payload.get("description", ""), payload.get("payment_mode", "cash"), now, user_id),
         )
         new_id = cur.lastrowid
         fields = self._row_fields(new_id)
