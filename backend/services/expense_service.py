@@ -75,7 +75,7 @@ class ExpenseService:
         ).fetchall()
         return [dict(r) for r in rows]
 
-    def _fetch_all(self):
+    def _fetch_all(self, user_id=None):
         sql = """
         SELECT e.id, e.amount_paise, e.date, e.category_id,
                c.name AS category_name, c.color AS category_color,
@@ -83,10 +83,14 @@ class ExpenseService:
         FROM expenses e
         JOIN categories c ON c.id = e.category_id
         """
-        return [dict(r) for r in self.conn.execute(sql).fetchall()]
+        params = []
+        if user_id is not None:
+            sql += " WHERE e.user_id = ?"
+            params.append(user_id)
+        return [dict(r) for r in self.conn.execute(sql, params).fetchall()]
 
-    def list_sorted(self, field="date", order="asc", algorithm="merge_sort"):
-        rows = self._fetch_all()
+    def list_sorted(self, field="date", order="asc", algorithm="merge_sort", user_id=None):
+        rows = self._fetch_all(user_id=user_id)
 
         fn = SORT_FUNCS.get(algorithm)
         if fn is None:
@@ -141,8 +145,8 @@ class ExpenseService:
             "max_depth": stats.max_depth,
         }, field, order
 
-    def search_range(self, from_date=None, to_date=None, keyword=""):
-        rows = self._fetch_all()
+    def search_range(self, from_date=None, to_date=None, keyword="", user_id=None):
+        rows = self._fetch_all(user_id=user_id)
         rows_by_date, _ = sorting.merge_sort(
             [(r["date"], i, r) for i, r in enumerate(rows)]
         )

@@ -1,0 +1,445 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Earnings &middot; BudgetTracker</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .page-container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .page-header h1 { margin: 0; font-size: 22px; }
+    .page-header .user-chip { display: flex; gap: 12px; align-items: center; }
+    .page-header select, .page-header a { background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 8px 12px; font-size: 13px; }
+    .page-header a { text-decoration: none; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .tab-btn { background: none; border: none; color: var(--text-dim); padding: 10px 18px;
+      font-size: 14px; cursor: pointer; border-bottom: 2px solid transparent; }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-panel.hidden { display: none; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .toolbar select { background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 6px 10px; font-size: 13px; }
+    .toolbar .primary-btn { background: var(--accent); color: white; border: none;
+      border-radius: var(--radius-sm); padding: 8px 16px; cursor: pointer; font-size: 13px; }
+    .toolbar .primary-btn:hover { background: var(--accent-hover); }
+    .toolbar .ghost-btn { background: none; color: var(--text); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 14px; cursor: pointer; font-size: 13px; }
+    .toolbar .ghost-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .toolbar .ghost-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .stats-badge { margin-left: auto; font-size: 11px; color: var(--text-dim);
+      background: var(--surface-2); padding: 4px 10px; border-radius: var(--radius-sm);
+      font-family: Menlo, Consolas, monospace; }
+    .stats-badge b { color: var(--accent); }
+    table.data-table { width: 100%; border-collapse: collapse; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    table.data-table th { text-align: left; padding: 12px 14px; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim);
+      border-bottom: 1px solid var(--border); background: var(--surface-2); }
+    table.data-table td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid var(--border); }
+    table.data-table tr:last-child td { border-bottom: none; }
+    table.data-table td.amount { text-align: right; font-variant-numeric: tabular-nums; }
+    table.data-table td.amount.positive { color: var(--success); }
+    .delete-btn { background: none; color: var(--danger); border: none;
+      cursor: pointer; font-size: 13px; padding: 4px 8px; }
+    .delete-btn:hover { text-decoration: underline; }
+    .card-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 768px) { .card-grid { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; }
+    .card h3 { margin: 0 0 12px; font-size: 14px; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+    .chart-container { position: relative; height: 280px; }
+    .streak { background: var(--surface-2); border-radius: var(--radius-sm);
+      padding: 14px; margin-bottom: 10px; }
+    .streak-label { font-size: 11px; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .streak-value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .streak-value.good { color: var(--success); }
+    .streak-value.bad { color: var(--danger); }
+    .streak-range { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+    .rate-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .rate-cell { background: var(--surface-2); padding: 12px; border-radius: var(--radius-sm); text-align: center; }
+    .rate-cell .label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; }
+    .rate-cell .value { font-size: 18px; font-weight: 600; margin-top: 4px; }
+    .summary-card .summary-text { font-size: 16px; line-height: 1.7; margin: 16px 0; }
+    .summary-card .period-buttons { display: flex; gap: 8px; margin-bottom: 16px; }
+    .summary-card .period-buttons button { background: var(--surface-2); color: var(--text-dim);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 6px 14px; cursor: pointer; font-size: 12px; }
+    .summary-card .period-buttons button.active { background: var(--accent-dim); color: var(--accent);
+      border-color: var(--accent); }
+    .summary-card details { margin-top: 16px; font-size: 12px; }
+    .summary-card summary { cursor: pointer; color: var(--text-dim); }
+    .summary-card pre { background: var(--surface-2); padding: 12px; border-radius: var(--radius-sm);
+      overflow-x: auto; font-size: 11px; color: var(--text-dim); margin-top: 8px; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center; z-index: 100; }
+    .modal.hidden { display: none; }
+    .modal-content { background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px; width: 420px; max-width: 90vw; }
+    .modal-content h2 { margin: 0 0 16px; font-size: 16px; }
+    .modal-content label { display: block; font-size: 12px; color: var(--text-dim);
+      margin-top: 12px; margin-bottom: 4px; }
+    .modal-content input, .modal-content select, .modal-content textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 8px 10px; font-size: 13px; box-sizing: border-box; }
+    .modal-content .actions { display: flex; gap: 8px; margin-top: 20px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <header class="page-header">
+      <h1>Earnings &middot; Net Analytics &middot; Summary</h1>
+      <div class="user-chip">
+        <select id="user-select"><option>Loading&hellip;</option></select>
+        <a href="/app">&larr; Back to App</a>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="earnings">Earnings</button>
+      <button class="tab-btn" data-tab="net-analytics">Net Analytics</button>
+      <button class="tab-btn" data-tab="summary">Summary</button>
+    </div>
+
+    <section id="tab-earnings" class="tab-panel">
+      <div class="toolbar">
+        <label style="font-size:12px; color:var(--text-dim)">Sort by</label>
+        <select id="sort-field">
+          <option value="date">Date</option>
+          <option value="amount_paise">Amount</option>
+          <option value="source">Source</option>
+          <option value="description">Description</option>
+        </select>
+        <select id="sort-order">
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
+        <label style="font-size:12px; color:var(--text-dim)">Algorithm</label>
+        <select id="sort-algo">
+          <option value="merge_sort">Merge sort (stable)</option>
+          <option value="quick_sort">Quick sort (randomized)</option>
+          <option value="heap_sort">Heap sort (in-place)</option>
+          <option value="insertion_sort">Insertion sort</option>
+          <option value="bubble_sort">Bubble sort</option>
+          <option value="radix_sort">Radix sort</option>
+          <option value="counting_sort">Counting sort</option>
+        </select>
+        <button class="primary-btn" id="btn-add">+ Add earning</button>
+        <button class="ghost-btn" id="btn-undo">&larrhk; Undo</button>
+        <button class="ghost-btn" id="btn-redo">&rarrhk; Redo</button>
+        <span class="stats-badge" id="stats-badge">&mdash;</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>ID</th><th>Date</th><th>Source</th><th style="text-align:right">Amount</th><th>Description</th><th></th></tr>
+        </thead>
+        <tbody id="earnings-tbody">
+          <tr><td colspan="6" style="text-align:center; color:var(--text-dim)">Loading&hellip;</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="tab-net-analytics" class="tab-panel hidden">
+      <div class="card-grid">
+        <div class="card">
+          <h3>Monthly net income</h3>
+          <div class="chart-container"><canvas id="net-chart"></canvas></div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <h3>Streaks</h3>
+            <div class="streak">
+              <div class="streak-label">Best savings streak</div>
+              <div class="streak-value good" id="best-streak-value">&mdash;</div>
+              <div class="streak-range" id="best-streak-range"></div>
+            </div>
+            <div class="streak">
+              <div class="streak-label">Worst deficit streak</div>
+              <div class="streak-value bad" id="worst-streak-value">&mdash;</div>
+              <div class="streak-range" id="worst-streak-range"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Savings rate</h3>
+            <div class="rate-grid">
+              <div class="rate-cell"><div class="label">P10</div><div class="value" id="rate-p10">&mdash;</div></div>
+              <div class="rate-cell"><div class="label">Median</div><div class="value" id="rate-median">&mdash;</div></div>
+              <div class="rate-cell"><div class="label">P90</div><div class="value" id="rate-p90">&mdash;</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-summary" class="tab-panel hidden">
+      <div class="card summary-card">
+        <div class="period-buttons">
+          <button data-period="month" class="active">Month</button>
+          <button data-period="quarter">Quarter</button>
+          <button data-period="year">Year</button>
+        </div>
+        <p class="summary-text" id="summary-text">Loading&hellip;</p>
+        <details>
+          <summary>Algorithm stats</summary>
+          <pre id="summary-algo"></pre>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal hidden" id="modal-add">
+    <div class="modal-content">
+      <h2>Add earning</h2>
+      <form id="add-form">
+        <label>Amount (&#8377;)</label>
+        <input type="number" step="0.01" min="0" id="f-amount" required>
+        <label>Date</label>
+        <input type="date" id="f-date" required>
+        <label>Source</label>
+        <select id="f-source">
+          <option value="stipend">Stipend</option>
+          <option value="part_time">Part-time</option>
+          <option value="freelance">Freelance</option>
+          <option value="scholarship">Scholarship</option>
+          <option value="gift">Gift</option>
+          <option value="other">Other</option>
+        </select>
+        <label>Description (optional)</label>
+        <input type="text" id="f-desc" maxlength="200">
+        <div class="actions">
+          <button type="button" class="ghost-btn" id="modal-cancel">Cancel</button>
+          <button type="submit" class="primary-btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/chart.min.js"></script>
+  <script src="/static/js/api_earnings.js"></script>
+  <script>
+    var state = { userId: null, role: "user", netChart: null, summaryPeriod: "month" };
+    var RUPEE = "\u20b9";
+
+    async function loadUsers() {
+      var r = await fetch("/admin/users");
+      var users = await r.json();
+      var sel = document.getElementById("user-select");
+      sel.innerHTML = "";
+      users.filter(function(u){ return u.role === "user"; }).forEach(function(u) {
+        var o = document.createElement("option");
+        o.value = u.id;
+        o.textContent = u.username + " (id " + u.id + ")";
+        sel.appendChild(o);
+      });
+      var all = document.createElement("option");
+      all.value = "__all__";
+      all.textContent = "All users (admin)";
+      sel.appendChild(all);
+      sel.addEventListener("change", onUserChange);
+      onUserChange();
+    }
+
+    function onUserChange() {
+      var v = document.getElementById("user-select").value;
+      if (v === "__all__") { state.userId = null; state.role = "admin"; }
+      else { state.userId = parseInt(v); state.role = "user"; }
+      refreshCurrentTab();
+    }
+
+    function refreshCurrentTab() {
+      var active = document.querySelector(".tab-btn.active").dataset.tab;
+      if (active === "earnings") loadEarnings();
+      if (active === "net-analytics") loadNetAnalytics();
+      if (active === "summary") loadSummary();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll(".tab-btn").forEach(function(b){ b.classList.remove("active"); });
+        btn.classList.add("active");
+        document.querySelectorAll(".tab-panel").forEach(function(p){ p.classList.add("hidden"); });
+        document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+        refreshCurrentTab();
+      });
+    });
+
+    async function loadEarnings() {
+      var field = document.getElementById("sort-field").value;
+      var order = document.getElementById("sort-order").value;
+      var algo = document.getElementById("sort-algo").value;
+      var tbody = document.getElementById("earnings-tbody");
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">Loading...</td></tr>';
+      try {
+        var res = await BT.listEarnings({ user_id: state.userId, role: state.role, field: field, order: order, algo: algo });
+        renderEarningsTable(res.rows);
+        renderStatsBadge(res.stats, field, order);
+        updateUndoRedoBadge();
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--danger)">' + e.message + '</td></tr>';
+      }
+    }
+
+    function renderEarningsTable(rows) {
+      var tbody = document.getElementById("earnings-tbody");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">No earnings yet. Click "Add earning" above.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = "";
+      rows.forEach(function(r) {
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + r.id + "</td>" +
+          "<td>" + r.date + "</td>" +
+          "<td>" + r.source + "</td>" +
+          '<td class="amount positive">' + BT.money(r.amount_paise) + "</td>" +
+          "<td>" + (r.description || '<span style="color:var(--text-dim)">&mdash;</span>') + "</td>" +
+          '<td><button class="delete-btn" data-id="' + r.id + '">Delete</button></td>';
+        tr.querySelector(".delete-btn").addEventListener("click", async function() {
+          if (!confirm("Delete earning #" + r.id + "?")) return;
+          await BT.deleteEarning(r.id);
+          loadEarnings();
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderStatsBadge(stats, field, order) {
+      var el = document.getElementById("stats-badge");
+      el.innerHTML = "<b>" + stats.algorithm + "</b> &middot; " + field + " " + order +
+        " &middot; <b>" + stats.comparisons + "</b> cmp &middot; <b>" + stats.swaps + "</b> swaps &middot; depth " + stats.max_depth;
+    }
+
+    async function updateUndoRedoBadge() {
+      try {
+        var s = await BT.earningUndoStatus();
+        document.getElementById("btn-undo").disabled = !s.undo_available;
+        document.getElementById("btn-redo").disabled = !s.redo_available;
+      } catch (_) {}
+    }
+
+    ["sort-field", "sort-order", "sort-algo"].forEach(function(id) {
+      document.getElementById(id).addEventListener("change", loadEarnings);
+    });
+
+    document.getElementById("btn-undo").addEventListener("click", async function() {
+      try { await BT.undoEarning(); loadEarnings(); } catch (e) { alert(e.message); }
+    });
+    document.getElementById("btn-redo").addEventListener("click", async function() {
+      try { await BT.redoEarning(); loadEarnings(); } catch (e) { alert(e.message); }
+    });
+
+    var modal = document.getElementById("modal-add");
+    document.getElementById("btn-add").addEventListener("click", function() {
+      document.getElementById("f-date").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("f-amount").value = "";
+      document.getElementById("f-desc").value = "";
+      modal.classList.remove("hidden");
+    });
+    document.getElementById("modal-cancel").addEventListener("click", function(){ modal.classList.add("hidden"); });
+    document.getElementById("add-form").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      var body = {
+        amount_paise: Math.round(parseFloat(document.getElementById("f-amount").value) * 100),
+        date: document.getElementById("f-date").value,
+        source: document.getElementById("f-source").value,
+        description: document.getElementById("f-desc").value || "",
+        user_id: state.userId
+      };
+      try {
+        await BT.createEarning(body);
+        modal.classList.add("hidden");
+        loadEarnings();
+      } catch (err) { alert(err.message); }
+    });
+
+    async function loadNetAnalytics() {
+      try {
+        var pair = await Promise.all([
+          BT.netIncome({ user_id: state.userId, role: state.role, months: 12 }),
+          BT.savingsRate({ user_id: state.userId, role: state.role, months: 12 })
+        ]);
+        renderNetChart(pair[0].months);
+        renderStreaks(pair[0]);
+        renderSavingsRate(pair[1]);
+      } catch (e) { console.error(e); }
+    }
+
+    function renderNetChart(months) {
+      var ctx = document.getElementById("net-chart").getContext("2d");
+      if (state.netChart) state.netChart.destroy();
+      state.netChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: months.map(function(m){ return m.month; }),
+          datasets: [{
+            label: "Net income (" + RUPEE + ")",
+            data: months.map(function(m){ return m.net_paise / 100; }),
+            borderColor: "#6366f1",
+            backgroundColor: "rgba(99,102,241,0.15)",
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#8a93a6" }, grid: { color: "#2a3040" } },
+            y: { ticks: { color: "#8a93a6" }, grid: { color: "#2a3040" } }
+          }
+        }
+      });
+    }
+
+    function renderStreaks(net) {
+      function set(idVal, idRange, streak, sign) {
+        var v = document.getElementById(idVal);
+        var r = document.getElementById(idRange);
+        if (!streak) { v.textContent = RUPEE + "0"; r.textContent = "None in the last 12 months"; return; }
+        v.textContent = (sign > 0 ? "+" : "") + BT.money(streak.sum_paise);
+        r.textContent = streak.from_month + " \u2192 " + streak.to_month + " \u00b7 " + streak.window_months + " month(s)";
+      }
+      set("best-streak-value", "best-streak-range", net.best_streak, 1);
+      set("worst-streak-value", "worst-streak-range", net.worst_streak, -1);
+    }
+
+    function renderSavingsRate(rate) {
+      function setPct(id, v) { document.getElementById(id).textContent = v === null ? "\u2014" : v + "%"; }
+      setPct("rate-p10", rate.p10_pct);
+      setPct("rate-median", rate.median_pct);
+      setPct("rate-p90", rate.p90_pct);
+    }
+
+    document.querySelectorAll(".summary-card .period-buttons button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll(".summary-card .period-buttons button").forEach(function(b){ b.classList.remove("active"); });
+        btn.classList.add("active");
+        state.summaryPeriod = btn.dataset.period;
+        loadSummary();
+      });
+    });
+
+    async function loadSummary() {
+      document.getElementById("summary-text").textContent = "Loading...";
+      try {
+        var s = await BT.naturalSummary({ user_id: state.userId, role: state.role, period: state.summaryPeriod });
+        document.getElementById("summary-text").textContent = s.text;
+        document.getElementById("summary-algo").textContent = JSON.stringify(s.algorithm_stats, null, 2);
+      } catch (e) {
+        document.getElementById("summary-text").textContent = "Failed to load: " + e.message;
+      }
+    }
+
+    loadUsers();
+  </script>
+</body>
+</html>

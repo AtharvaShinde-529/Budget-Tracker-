@@ -15,7 +15,7 @@ CATEGORIES = [
     ("Miscellaneous", "#6b7280", 100000),
 ]
 
-# ARJUN — high spender, frequent outings, gadgets (~3x Priya)
+# ARJUN ??? high spender, frequent outings, gadgets (~3x Priya)
 ARJUN_ITEMS = [
     ("Zomato Late Night Pizza",      35000, "Food & Mess"),
     ("Canteen Chicken Thali",        12000, "Food & Mess"),
@@ -32,7 +32,7 @@ ARJUN_ITEMS = [
     ("Netflix + Prime Bundle",        25000, "Mobile & Subscriptions"),
 ]
 
-# PRIYA — frugal, studious, low outings (~1x baseline)
+# PRIYA ??? frugal, studious, low outings (~1x baseline)
 PRIYA_ITEMS = [
     ("Hostel Monthly Mess Token",   280000, "Food & Mess"),
     ("South Indian Dosa Breakfast",   5000, "Food & Mess"),
@@ -85,7 +85,7 @@ def _build(items, name_to_id, uid, n, rng, amount_mult=1.0):
         amt = max(100, int(base * jitter * amount_mult))
         rows.append({
             "amount_paise": amt, "date": exp_date, "category_id": name_to_id[cat],
-            "description": desc, "payment_mode": rng.choice(["upi", "cash", "debit_card"]),
+            "description": desc, "payment_mode": rng.choice(["upi", "cash", "card"]),
             "created_at": exp_date + "T12:00:00", "user_id": uid,
         })
     return rows
@@ -96,7 +96,11 @@ def seed(force=False):
         return 0
     with get_conn() as conn:
         if force:
-            for t in ["expenses", "categories", "goals", "bills", "action_log"]:
+            # Delete in FK-safe order. earnings and expenses both reference
+            # users (which seed_users below re-inserts), so they must go
+            # first. Missing "earnings" here previously tripped
+            # FOREIGN KEY constraint failures as soon as any earning existed.
+            for t in ["earnings", "expenses", "categories", "goals", "bills", "action_log"]:
                 conn.execute(f"DELETE FROM {t}")
         ids = seed_users(conn)
         name_to_id = _insert_categories(conn)

@@ -75,6 +75,20 @@ CREATE TABLE IF NOT EXISTS action_log (
 
 CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category_id);
+
+CREATE TABLE IF NOT EXISTS earnings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    amount_paise INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'other',
+    user_id INTEGER NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_earnings_date ON earnings(date);
+CREATE INDEX IF NOT EXISTS idx_earnings_user ON earnings(user_id);
 """
 
 def get_conn() -> sqlite3.Connection:

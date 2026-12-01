@@ -41,7 +41,6 @@ def breakdown_cash(amount_paise):
     return {"amount_paise": amount_paise, "breakdown": as_list, "total_reconstructed_paise": total_check, "matches_input": total_check == amount_paise, "stats": stats.as_dict()}
 
 def schedule_shifts():
-    from backend.services.budget_service import DEMO_SHIFTS # Keep shifts hardcoded for now
     ids, stats = greedy.interval_scheduling(DEMO_SHIFTS)
     chosen = [s for s in DEMO_SHIFTS if s["id"] in ids]
     total_hours = sum(s["end"] - s["start"] for s in chosen)

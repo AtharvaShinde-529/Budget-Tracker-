@@ -84,3 +84,45 @@ class MutationResult(BaseModel):
     id: int
     status: str
     undo_redo: UndoRedoStatus
+
+# ---------- earnings (Phase B) ----------
+
+EarningSource = Literal["stipend", "part_time", "freelance", "scholarship", "gift", "other"]
+
+EarningSortField = Literal["date", "amount_paise", "source", "description"]
+
+
+class EarningCreate(BaseModel):
+    amount_paise: int = Field(..., ge=0, description="Amount in paise")
+    date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    source: EarningSource = "other"
+    description: str = Field("", max_length=200)
+    user_id: int | None = None
+
+
+class EarningUpdate(BaseModel):
+    amount_paise: int | None = Field(None, ge=0)
+    date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    source: EarningSource | None = None
+    description: str | None = Field(None, max_length=200)
+
+
+class EarningOut(BaseModel):
+    id: int
+    amount_paise: int
+    date: str
+    source: str
+    description: str
+    created_at: str
+
+
+class EarningSortResult(BaseModel):
+    rows: list[EarningOut]
+    stats: SortStats
+    field: str
+    order: str
+
+class EarningsSearchResult(BaseModel):
+    rows: list[EarningOut]
+    binary_search_comparisons: int
+    total_count: int

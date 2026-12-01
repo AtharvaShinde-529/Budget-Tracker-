@@ -1,6 +1,7 @@
 """FastAPI entrypoint. Wires CRUD routes to ExpenseService, serves the UI shell."""
 
 from contextlib import contextmanager
+from typing import Literal
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -12,9 +13,14 @@ from backend.db import get_conn, init_schema, is_empty
 from backend.models import (
     CategoryOut, ExpenseCreate, ExpenseUpdate, ExpenseOut,
     MutationResult, SearchResult, SortResult, UndoRedoStatus,
+    EarningCreate, EarningUpdate, EarningSortResult, EarningsSearchResult,
 )
 from backend.seed import seed
+from backend.services.auth_service import authenticate_user
+from backend.services.earning_service import EarningService
 from backend.services.expense_service import ExpenseService
+from backend.services.net_analytics_service import NetAnalyticsService
+from backend.services.summary_service import SummaryService
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 
@@ -49,6 +55,20 @@ def service():
         conn.close()
 
 
+@contextmanager
+def earnings_service():
+    conn = get_conn()
+    try:
+        svc = EarningService(conn)
+        yield svc
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 # ---------- meta ----------
 
 
@@ -59,6 +79,11 @@ def root():
 @app.get("/login-page")
 def login_page():
     return FileResponse(str(FRONTEND_DIR / "login.html"))
+
+
+@app.get("/earnings-ui")
+def earnings_ui_page():
+    return FileResponse(str(FRONTEND_DIR / "earnings.html"))
 
 
 @app.get("/admin")
@@ -213,7 +238,6 @@ def list_categories():
 
 # ---------- expenses: list + sort ----------
 
-from backend.services.auth_service import authenticate_user
 
 
 @app.get("/expenses", response_model=SortResult)
@@ -230,7 +254,7 @@ def list_expenses(
         raise HTTPException(400, f"bad order: {order}")
     try:
         with service() as svc:
-            rows, stats, f, o = svc.list_sorted(field, order, algo)
+            rows, stats, f, o = svc.list_sorted(field, order, algo, user_id=user_id if role != "admin" else None)
             return {"rows": rows, "stats": stats, "field": f, "order": o}
     except ValueError as e:
         raise HTTPException(400, str(e))
@@ -239,9 +263,18 @@ def list_expenses(
 # ---------- expenses: range search ----------
 
 @app.get("/expenses/search", response_model=SearchResult)
-def search_expenses(from_date: str | None = None, to_date: str | None = None, q: str = ""):
+def search_expenses(
+    from_date: str | None = None,
+    to_date: str | None = None,
+    q: str = "",
+    user_id: int = Query(None),
+    role: str = Query("user"),
+):
     with service() as svc:
-        rows, cmp_count = svc.search_range(from_date, to_date, q)
+        rows, cmp_count = svc.search_range(
+            from_date, to_date, q,
+            user_id=user_id if role != "admin" else None,
+        )
         return {
             "rows": rows,
             "binary_search_comparisons": cmp_count,
@@ -310,6 +343,116 @@ def undo_redo_status():
         return svc.undo_redo_status()
 
 
+# ---------- earnings (Phase B.2) ----------
+
+@app.get("/earnings", response_model=EarningSortResult)
+def list_earnings(
+    user_id: int = Query(None),
+    role: str = Query("user"),
+    field: str = "date",
+    order: str = "asc",
+    algo: str = "merge_sort",
+):
+    if field not in {"date", "amount_paise", "source", "description"}:
+        raise HTTPException(400, f"bad field: {field}")
+    if order not in {"asc", "desc"}:
+        raise HTTPException(400, f"bad order: {order}")
+    try:
+        with earnings_service() as svc:
+            rows, stats, f, o = svc.list_sorted(
+                field, order, algo,
+                user_id=user_id if role != "admin" else None,
+            )
+            return {"rows": rows, "stats": stats, "field": f, "order": o}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/earnings/search", response_model=EarningsSearchResult)
+def search_earnings(
+    from_date: str | None = None,
+    to_date: str | None = None,
+    q: str = "",
+    user_id: int = Query(None),
+    role: str = Query("user"),
+):
+    with earnings_service() as svc:
+        rows, cmp_count = svc.search_range(
+            from_date, to_date, q,
+            user_id=user_id if role != "admin" else None,
+        )
+        return {
+            "rows": rows,
+            "binary_search_comparisons": cmp_count,
+            "total_count": len(rows),
+        }
+
+
+@app.post("/earnings", response_model=MutationResult)
+def create_earning(payload: EarningCreate):
+    with earnings_service() as svc:
+        new_id = svc.create(payload.model_dump())
+        return {
+            "id": new_id,
+            "status": "created",
+            "undo_redo": svc.undo_redo_status(),
+        }
+
+
+@app.patch("/earnings/{earning_id}", response_model=MutationResult)
+def update_earning(earning_id: int, payload: EarningUpdate):
+    with earnings_service() as svc:
+        try:
+            svc.update(earning_id, payload.model_dump(exclude_none=True))
+        except ValueError as e:
+            raise HTTPException(404, str(e))
+        return {
+            "id": earning_id,
+            "status": "updated",
+            "undo_redo": svc.undo_redo_status(),
+        }
+
+
+@app.delete("/earnings/{earning_id}", response_model=MutationResult)
+def delete_earning(earning_id: int):
+    with earnings_service() as svc:
+        try:
+            svc.delete(earning_id)
+        except ValueError as e:
+            raise HTTPException(404, str(e))
+        return {
+            "id": earning_id,
+            "status": "deleted",
+            "undo_redo": svc.undo_redo_status(),
+        }
+
+
+@app.post("/earnings/undo", response_model=UndoRedoStatus)
+def undo_earning():
+    with earnings_service() as svc:
+        try:
+            svc.undo()
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        return svc.undo_redo_status()
+
+
+@app.post("/earnings/redo", response_model=UndoRedoStatus)
+def redo_earning():
+    with earnings_service() as svc:
+        try:
+            svc.redo()
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        return svc.undo_redo_status()
+
+
+@app.get("/earnings/undo-redo-status", response_model=UndoRedoStatus)
+def earning_undo_redo_status():
+    with earnings_service() as svc:
+        return svc.undo_redo_status()
+
+
 # ---------- autocomplete ----------
 
 @app.get("/autocomplete")
@@ -342,6 +485,30 @@ def analytics():
         conn.commit()
     finally:
         conn.close()
+
+
+@contextmanager
+def net_analytics():
+    conn = get_conn()
+    try:
+        svc = NetAnalyticsService(conn)
+        yield svc
+        conn.commit()
+    finally:
+        conn.close()
+
+
+@contextmanager
+def summary_service():
+    conn = get_conn()
+    try:
+        # AnalyticsService is already imported above, before analytics()
+        svc = SummaryService(conn, AnalyticsService(conn), NetAnalyticsService(conn))
+        yield svc
+        conn.commit()
+    finally:
+        conn.close()
+
 
 @app.get("/analytics/summary")
 def analytics_summary(user_id: int = Query(None), role: str = Query("user")):
@@ -402,6 +569,49 @@ def analytics_daily_spend(days: int = 30, user_id: int = Query(None), role: str 
 def analytics_budget_progress(user_id: int = Query(None), role: str = Query("user")):
     with analytics() as s:
         return s.budget_progress(user_id=user_id if role != "admin" else None)
+
+
+# ---------- net analytics (Phase B.3) ----------
+
+@app.get("/analytics/net-income")
+def analytics_net_income(
+    user_id: int = Query(None),
+    role: str = Query("user"),
+    months: int = Query(12, ge=1, le=60),
+):
+    with net_analytics() as s:
+        return s.net_income(
+            user_id=user_id if role != "admin" else None,
+            months=months,
+        )
+
+
+@app.get("/analytics/savings-rate")
+def analytics_savings_rate(
+    user_id: int = Query(None),
+    role: str = Query("user"),
+    months: int = Query(12, ge=1, le=60),
+):
+    with net_analytics() as s:
+        return s.savings_rate(
+            user_id=user_id if role != "admin" else None,
+            months=months,
+        )
+
+
+# ---------- natural-language summary (Phase B.4) ----------
+
+@app.get("/summary/natural")
+def natural_summary(
+    user_id: int = Query(None),
+    role: str = Query("user"),
+    period: Literal["month", "quarter", "year"] = Query("month"),
+):
+    with summary_service() as s:
+        return s.natural(
+            user_id=user_id if role != "admin" else None,
+            period=period,
+        )
 
 
 # ---------- optimiser (greedy + huffman) ----------
@@ -493,10 +703,3 @@ def coverage():
         "summary": coverage_module.coverage_summary(),
         "rows": coverage_module.COVERAGE,
     }
-
-
-
-@app.get("/analytics/budget-progress")
-def analytics_budget_progress():
-    with analytics() as s:
-        return s.budget_progress()
