@@ -7,10 +7,19 @@ def hash_password(password: str) -> str:
 
 def authenticate_user(username, password):
     conn = get_conn()
-    hashed = hash_password(password)
-    user = conn.execute(
-        "SELECT id, username, role, is_blocked FROM users WHERE username = ? AND password_hash = ?",
-        (username, hashed)
-    ).fetchone()
-    conn.close()
-    return dict(user) if user else None
+    try:
+        hashed = hash_password(password)
+        user = conn.execute(
+            "SELECT id, username, role, is_blocked FROM users "
+            "WHERE username = ? AND password_hash = ?",
+            (username, hashed),
+        ).fetchone()
+        if not user:
+            return None
+        u = dict(user)
+        if u["is_blocked"] == 1:
+            raise ValueError("Account is blocked by admin")
+        del u["is_blocked"]
+        return u
+    finally:
+        conn.close()

@@ -169,6 +169,30 @@ def delete_account(user_id: int = Query(...)):
         return {"status": "success"}
     finally: conn.close()
 
+
+@app.get("/api/auth/verify")
+def verify_session(user_id: int = Query(...)):
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT id, username, role, is_blocked FROM users WHERE id=?", (user_id,)).fetchone()
+        if not row:
+            return {"valid": False, "reason": "user_not_found"}
+        if row["is_blocked"] == 1:
+            return {"valid": False, "reason": "account_blocked"}
+        return {"valid": True, "user": {"id": row["id"], "username": row["username"], "role": row["role"]}}
+    finally:
+        conn.close()
+
+@app.post("/login")
+def login(body: dict):
+    try:
+        user = authenticate_user(body.get("username"), body.get("password"))
+    except ValueError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    return {"status": "success", "user": user}
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -191,15 +215,6 @@ def list_categories():
 
 from backend.services.auth_service import authenticate_user
 
-@app.post("/login")
-def login(body: dict):
-    try:
-        user = authenticate_user(body.get("username"), body.get("password"))
-        if not user:
-            raise HTTPException(401, "Invalid credentials")
-    except ValueError as e:
-        raise HTTPException(403, str(e))
-    return {"status": "success", "user": user}
 
 @app.get("/expenses", response_model=SortResult)
 def list_expenses(

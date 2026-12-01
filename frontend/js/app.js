@@ -248,6 +248,21 @@ async function boot() {
   const user = getUser();
   if (!user) { window.location.href = '/login-page'; return; }
 
+  // Verify the session is still valid (handles mid-session blocking)
+  try {
+    const v = await fetch(`/api/auth/verify?user_id=${user.id}`).then(r => r.json());
+    if (!v.valid) {
+      localStorage.removeItem('bt_user');
+      alert(v.reason === 'account_blocked'
+        ? 'Your account has been blocked by the administrator.'
+        : 'Your session has expired. Please log in again.');
+      window.location.href = '/login-page';
+      return;
+    }
+  } catch (e) {
+    // Network error — let them continue, don't lock out on flake
+  }
+
   try {
     state.categories = await API.listCategories();
     const sel = document.getElementById("f-category");

@@ -80,6 +80,10 @@
     if (!user || user.role !== 'admin') {
       window.location.href = '/login-page';
     }
+    // Verify session still valid
+    fetch(`/api/auth/verify?user_id=${user.id}`).then(r => r.json()).then(v => {
+      if (!v.valid) { localStorage.removeItem('bt_user'); window.location.href = '/login-page'; }
+    }).catch(() => {});
 
     function logout() {
       localStorage.removeItem('bt_user');

@@ -53,12 +53,19 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: user, password: pass })
         });
-        if (!res.ok) throw new Error('Login failed');
+        if (!res.ok) {
+          let detail = 'Login failed';
+          try { const j = await res.json(); detail = j.detail || detail; } catch {}
+          throw new Error(detail);
+        }
         const data = await res.json();
         localStorage.clear();
         localStorage.setItem('bt_user', JSON.stringify(data.user));
         window.location.href = data.user.role === 'admin' ? '/admin' : '/app';
       } catch (err) {
+        // Try to extract the backend's detail message
+        const msg = err.message || 'Login failed';
+        errorDiv.textContent = msg;
         errorDiv.style.display = 'block';
       }
     });
