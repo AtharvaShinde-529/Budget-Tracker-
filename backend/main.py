@@ -17,6 +17,7 @@ from backend.models import (
 )
 from backend.seed import seed
 from backend.services.auth_service import authenticate_user
+from backend.auth_utils import create_access_token
 from backend.services.earning_service import EarningService
 from backend.services.expense_service import ExpenseService
 from backend.services.net_analytics_service import NetAnalyticsService
@@ -220,7 +221,8 @@ def login(body: dict):
         raise HTTPException(status_code=403, detail=str(e))
     if not user:
         raise HTTPException(status_code=401, detail="Invalid username or password")
-    return {"status": "success", "user": user}
+    token = create_access_token(user["id"], user["username"], user["role"])
+    return {"status": "success", "token": token, "user": user}
 
 @app.get("/health")
 def health():
@@ -707,3 +709,19 @@ def coverage():
         "summary": coverage_module.coverage_summary(),
         "rows": coverage_module.COVERAGE,
     }
+
+
+@app.post("/categories")
+def create_category(body: dict):
+    from backend.db import get_conn
+    conn = get_conn()
+    try:
+        color = body.get("color", "#6366f1")
+        conn.execute(
+            "INSERT INTO categories (name, color, monthly_limit_paise) VALUES (?, ?, 0)",
+            (body.get("name"), color)
+        )
+        conn.commit()
+        return {"status": "success"}
+    finally:
+        conn.close()

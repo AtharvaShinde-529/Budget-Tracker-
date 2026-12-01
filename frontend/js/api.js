@@ -1,6 +1,10 @@
 const API = {
   async _req(method, path, body) {
+    const token = localStorage.getItem('bt_token');
     const opts = { method, headers: {} };
+    if (token) {
+      opts.headers["Authorization"] = `Bearer ${token}`;
+    }
     if (body !== undefined) {
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(body);

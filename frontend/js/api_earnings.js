@@ -12,7 +12,10 @@
 
   // -------- low-level fetch --------
   async function _json(url, opts) {
-    const r = await fetch(url, opts || {});
+    const token = localStorage.getItem('bt_token');
+    const headers = (opts && opts.headers) ? opts.headers : {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const r = await fetch(url, { ...(opts || {}), headers });
     if (!r.ok) {
       const body = await r.text();
       throw new Error(`${r.status} ${r.statusText}: ${body}`);

@@ -1,25 +1,28 @@
 """Auth Service for Login validation."""
-import hashlib
 from backend.db import get_conn
-
-def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode()).hexdigest()
+from backend.auth_utils import verify_password
 
 def authenticate_user(username, password):
     conn = get_conn()
     try:
-        hashed = hash_password(password)
         user = conn.execute(
-            "SELECT id, username, role, is_blocked FROM users "
-            "WHERE username = ? AND password_hash = ?",
-            (username, hashed),
+            "SELECT id, username, role, is_blocked, password_hash FROM users "
+            "WHERE username = ?",
+            (username,),
         ).fetchone()
+        
         if not user:
             return None
+            
+        if not verify_password(password, user["password_hash"]):
+            return None
+            
         u = dict(user)
         if u["is_blocked"] == 1:
             raise ValueError("Account is blocked by admin")
+            
         del u["is_blocked"]
+        del u["password_hash"]
         return u
     finally:
         conn.close()

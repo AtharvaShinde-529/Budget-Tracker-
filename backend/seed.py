@@ -1,5 +1,5 @@
 """Seed with distinct user profiles and clear spending differences."""
-import hashlib
+import bcrypt
 import random
 from datetime import date, timedelta
 from backend.db import get_conn, init_schema, is_empty
@@ -55,7 +55,8 @@ USERS = [
     ("User_2", "User_2_2",  "user",  "Priya, 2nd Year Mech. Frugal scholar saving for a bike.", "https://api.dicebear.com/7.x/avataaars/svg?seed=Priya"),
 ]
 
-def hash_password(p): return hashlib.sha256(p.encode()).hexdigest()
+def hash_password(p): 
+    return bcrypt.hashpw(p.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 
 def seed_users(conn):
     cur = conn.cursor()

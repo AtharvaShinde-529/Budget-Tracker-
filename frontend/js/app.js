@@ -1,5 +1,5 @@
 
-const state = { categories: [], currentPage: "dashboard", allRows: [] };
+const state = { categories: [], currentPage: "dashboard", allRows: [], pageNum: 1, pageSize: 15 };
 let categoryChart = null;
 
 function rupeesFromPaise(p) { return "₹" + (p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
@@ -81,8 +81,12 @@ async function loadExpenses() {
   try {
     const { rows, stats } = await API.listExpenses(field, order, algo);
     state.allRows = rows;
+    
+    // Reset to page 1 on new sort/search
+    state.pageNum = 1;
+    
     document.getElementById("sort-stats").textContent = `${stats.algorithm} · ${stats.comparisons} comparisons · depth ${stats.max_depth}`;
-    renderTable(document.getElementById("expenses-table"), rows, true);
+    renderPaginatedTable();
   } catch (e) { toast(e.message, "error"); }
 }
 
@@ -162,8 +166,70 @@ async function loadOptimiser() {
   } catch (e) { toast("Optimiser failed: " + e.message, "error"); }
 }
 
+
+function renderPaginatedTable() {
+  const total = state.allRows.length;
+  const maxPage = Math.ceil(total / state.pageSize) || 1;
+  
+  if (state.pageNum > maxPage) state.pageNum = maxPage;
+  if (state.pageNum < 1) state.pageNum = 1;
+
+  const start = (state.pageNum - 1) * state.pageSize;
+  const end = start + state.pageSize;
+  const pageRows = state.allRows.slice(start, end);
+
+  renderTable(document.getElementById("expenses-table"), pageRows, true);
+
+  const controls = document.getElementById("pagination-controls");
+  if (controls) {
+    controls.innerHTML = `
+      <span style="color:#94a3b8; font-size:13px;">Showing ${total === 0 ? 0 : start + 1}-${Math.min(end, total)} of ${total}</span>
+      <div>
+        <button class="ghost-btn" onclick="window.changePage(-1)" ${state.pageNum === 1 ? 'disabled style="opacity:0.5"' : ''}>← Prev</button>
+        <span style="margin:0 10px; font-size:13px;">Page ${state.pageNum} of ${maxPage}</span>
+        <button class="ghost-btn" onclick="window.changePage(1)" ${state.pageNum === maxPage ? 'disabled style="opacity:0.5"' : ''}>Next →</button>
+      </div>
+    `;
+  }
+}
+
+window.changePage = function(delta) {
+  state.pageNum += delta;
+  renderPaginatedTable();
+};
+
+window.exportToCSV = function() {
+  if (!state.allRows.length) return toast("No expenses to export", "error");
+  
+  const headers = ["Date", "Description", "Category", "Payment Mode", "Amount (INR)"];
+  const csvRows = state.allRows.map(r => [
+    r.date,
+    `"${(r.description || '').replace(/"/g, '""')}"`,
+    r.category_name,
+    r.payment_mode,
+    (r.amount_paise / 100).toFixed(2)
+  ]);
+
+  const csvContent = [headers.join(","), ...csvRows.map(row => row.join(","))].join("\n");
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `expenses_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
 function renderTable(container, rows, showActions) {
-  if (!rows || !rows.length) { container.innerHTML = "<p style='padding:12px;color:#94a3b8'>No records found.</p>"; return; }
+  if (!rows || !rows.length) { 
+    container.innerHTML = `
+      <div style="padding:40px 20px; text-align:center; color:#94a3b8;">
+        <div style="font-size:40px; margin-bottom:10px;">📭</div>
+        <div style="font-size:16px; font-weight:600; color:#e2e8f0; margin-bottom:4px;">No expenses found</div>
+        <div style="font-size:13px;">Click "+ Add expense" to get started.</div>
+      </div>`;
+    return; 
+  }
   const head = `<tr><th>Date</th><th>Description</th><th>Category</th><th>Mode</th><th style="text-align:right">Amount</th></tr>`;
   const body = rows.map(r => `
     <tr>
@@ -344,6 +410,44 @@ async function boot() {
   });
 
   document.getElementById("run-goals")?.addEventListener("click", loadOptimiser);
+  document.getElementById("export-csv-btn")?.addEventListener("click", window.exportToCSV);
+
+  document.getElementById("pdf-btn")?.addEventListener("click", () => {
+    const page = document.querySelector('.page:not(.hidden)');
+    if (!page) return;
+    
+    toast("Generating PDF... Please wait.", "success");
+    
+    // Save original background and set to solid for the PDF
+    const opt = {
+      margin:       0.5,
+      filename:     `Budget_Report_${new Date().toISOString().slice(0,10)}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#0f172a' },
+      jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+    };
+    
+    setTimeout(() => {
+      html2pdf().set(opt).from(page).save().then(() => {
+         toast("PDF downloaded successfully!", "success");
+      });
+    }, 500); // Slight delay to allow toast to render
+  });
+
+  
+  document.getElementById("add-category-btn")?.addEventListener("click", async () => {
+    const name = document.getElementById("new-cat-name").value.trim();
+    const color = document.getElementById("new-cat-color").value;
+    if (!name) return toast("Category name required", "error");
+    try {
+      await API._req("POST", "/categories", { name, color });
+      toast("Category added!", "success");
+      document.getElementById("new-cat-name").value = "";
+      // Refresh categories
+      state.categories = await API.listCategories();
+      document.getElementById("f-category").innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    } catch (e) { toast("Failed to add category: " + e.message, "error"); }
+  });
 
   setupSettingsModal();
   await renderProfileWidget();
