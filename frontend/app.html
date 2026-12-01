@@ -13,9 +13,9 @@
         <!-- NEW SVG LOGO -->
         <div class="brand-mark" style="background: transparent; box-shadow: none;">
           <svg width="36" height="36" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="100" height="100" rx="20" fill="url(#paint0_linear)"/>
-            <path d="M30 65V35H40V65H30ZM45 70V30H55V70H45ZM60 60V40H70V60H60Z" fill="white" opacity="0.9"/>
-            <circle cx="75" cy="25" r="10" fill="#f59e0b"/>
+            <rect width="100" height="100" rx="24" fill="url(#paint0_linear)"/>
+            <path d="M25 70 L45 50 L60 60 L85 30" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="85" cy="30" r="8" fill="#f59e0b"/>
             <defs>
               <linearGradient id="paint0_linear" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
                 <stop stop-color="#6366f1"/>
@@ -35,6 +35,7 @@
         <button class="nav-item" data-page="expenses"><span class="nav-icon">≡</span> Expenses</button>
         <button class="nav-item" data-page="analytics"><span class="nav-icon">◔</span> Analytics</button>
         <button class="nav-item" data-page="optimiser"><span class="nav-icon">⚡</span> Optimiser</button>
+        <button class="nav-item" onclick="window.location.href='/earnings-page'"><span class="nav-icon">💰</span> Earnings</button>
       </nav>
 
       <div class="sidebar-footer">
@@ -87,6 +88,22 @@
             <span class="panel-hint">Spent vs Monthly Limit</span>
           </div>
           <div id="budget-progress-container"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>This Month — Spent vs Earned</h2>
+            <span class="panel-hint">Net position</span>
+          </div>
+          <div id="net-income-container" style="padding:12px;color:#94a3b8;">Loading…</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Your Summary</h2>
+            <span class="panel-hint">Auto-generated</span>
+          </div>
+          <div id="summary-container" style="padding:16px; font-size:14px; line-height:1.7; white-space:pre-wrap; color:#e2e8f0;">Loading…</div>
         </div>
 
         <div class="panel">
@@ -257,8 +274,9 @@
   <div id="toast" class="toast hidden"></div>
 
   <!-- Chart.js for Analytics -->
-  <script src="/static/js/chart.min.js"></script>
-  <script src="/static/js/api.js"></script>
-  <script src="/static/js/app.js"></script>
+  <script src="/static/js/chart.min.js?v1796096416"></script>
+  <script src="/static/js/api.js?v1796096416"></script>
+  <script src="/static/js/api_earnings.js?v1796096416"></script>
+  <script src="/static/js/app.js?v1796096416"></script>
 </body>
 </html>

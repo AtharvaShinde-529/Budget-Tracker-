@@ -94,6 +94,10 @@ def admin_page():
 def app_page():
     return FileResponse(str(FRONTEND_DIR / "app.html"))
 
+@app.get("/earnings-page")
+def earnings_page():
+    return FileResponse("frontend/earnings.html")
+
 
 @app.get("/admin/summary")
 def admin_summary():

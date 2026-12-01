@@ -45,7 +45,7 @@ async function loadDashboard() {
         </div>
       </div>
     `).join("");
-    document.getElementById("budget-progress-container").innerHTML = progHtml;
+    const bpc = document.getElementById("budget-progress-container"); if (bpc) bpc.innerHTML = progHtml;
 
     const { rows } = await API.listExpenses("date", "desc", "merge_sort");
     state.allRows = rows;
@@ -55,21 +55,22 @@ async function loadDashboard() {
     const monthRows = rows.filter(r => r.date.startsWith(thisMonth));
     const monthTotal = monthRows.reduce((s, r) => s + r.amount_paise, 0);
     
-    document.getElementById("stat-month").textContent = rupeesFromPaise(monthTotal);
-    document.getElementById("stat-month-sub").textContent = `${monthRows.length} expenses this month`;
-    document.getElementById("stat-count").textContent = rows.length;
+    const sm = document.getElementById("stat-month"); if (sm) sm.textContent = rupeesFromPaise(monthTotal);
+    const sms = document.getElementById("stat-month-sub"); if (sms) sms.textContent = `${monthRows.length} expenses this month`;
+    const sc = document.getElementById("stat-count"); if (sc) sc.textContent = rows.length;
     
     const allTotal = rows.reduce((s, r) => s + r.amount_paise, 0);
-    document.getElementById("stat-avg").textContent = rows.length ? rupeesFromPaise(Math.round(allTotal / rows.length)) : "—";
+    const sa = document.getElementById("stat-avg"); if (sa) sa.textContent = rows.length ? rupeesFromPaise(Math.round(allTotal / rows.length)) : "—";
 
     const byCat = {};
     for (const r of rows) byCat[r.category_name] = (byCat[r.category_name] || 0) + r.amount_paise;
     let topCat = null, topVal = -1;
     for (const [cat, val] of Object.entries(byCat)) if (val > topVal) { topCat = cat; topVal = val; }
-    document.getElementById("stat-top-cat").textContent = topCat || "—";
-    document.getElementById("stat-top-cat-sub").textContent = topCat ? rupeesFromPaise(topVal) : "";
+    const stc = document.getElementById("stat-top-cat"); if (stc) stc.textContent = topCat || "—";
+    const stcs = document.getElementById("stat-top-cat-sub"); if (stcs) stcs.textContent = topCat ? rupeesFromPaise(topVal) : "";
 
-    renderTable(document.getElementById("recent-table"), rows.slice(0, 8), false);
+    const rt = document.getElementById("recent-table"); if (rt) renderTable(rt, rows.slice(0, 8), false);
+    loadEarningsSummary();
   } catch (e) { toast("Dashboard load failed: " + e.message, "error"); }
 }
 
@@ -242,6 +243,45 @@ function setupSettingsModal() {
     localStorage.removeItem('bt_user');
     window.location.href = '/';
   });
+}
+
+
+async function loadEarningsSummary() {
+  const user = JSON.parse(localStorage.getItem('bt_user') || 'null');
+  if (!user || !window.BT) return;
+  const netEl = document.getElementById('net-income-container');
+  const sumEl = document.getElementById('summary-container');
+  try {
+    const net = await window.BT.netIncome({ user_id: user.id, role: user.role, months: 1 });
+    const months = net.months || [];
+    const cur = months[months.length - 1] || {};
+    const earned = cur.earned_paise || 0;
+    const spent  = cur.spent_paise  || 0;
+    const netVal = earned - spent;
+    if (netEl) netEl.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+        <div style="padding:12px;background:#0b1220;border-radius:8px">
+          <div style="font-size:11px;color:#94a3b8;text-transform:uppercase">Earned</div>
+          <div style="font-size:20px;font-weight:700;color:#10b981;margin-top:4px">${window.BT.money(earned)}</div>
+        </div>
+        <div style="padding:12px;background:#0b1220;border-radius:8px">
+          <div style="font-size:11px;color:#94a3b8;text-transform:uppercase">Spent</div>
+          <div style="font-size:20px;font-weight:700;color:#ef4444;margin-top:4px">${window.BT.money(spent)}</div>
+        </div>
+        <div style="padding:12px;background:#0b1220;border-radius:8px">
+          <div style="font-size:11px;color:#94a3b8;text-transform:uppercase">Net</div>
+          <div style="font-size:20px;font-weight:700;color:${netVal >= 0 ? '#10b981' : '#ef4444'};margin-top:4px">${window.BT.money(netVal)}</div>
+        </div>
+      </div>`;
+  } catch (e) {
+    if (netEl) netEl.innerHTML = '<p style="color:#ef4444">Net income unavailable: ' + e.message + '</p>';
+  }
+  try {
+    const s = await window.BT.naturalSummary({ user_id: user.id, role: user.role, period: 'month' });
+    if (sumEl) sumEl.textContent = s.text || '(no summary)';
+  } catch (e) {
+    if (sumEl) sumEl.textContent = 'Summary unavailable: ' + e.message;
+  }
 }
 
 async function boot() {
